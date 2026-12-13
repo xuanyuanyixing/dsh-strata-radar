@@ -18,6 +18,9 @@ test('buildSummary maps the live fields', () => {
     assert.equal(summary.last_request.prefill_tok_s, 7500);
     assert.equal(summary.run.decode_tok_s, 9000 / (38626 / 1000));
     assert.equal(summary.run.prefill_tok_s, 7500);
+    assert.equal(summary.speed_range.decode.min, 233);
+    assert.equal(summary.speed_range.decode.max, 233);
+    assert.equal(summary.speed_range.prefill.min, 7500);
     assert.equal(summary.history.prefill_tok_s[0], null);
 });
 

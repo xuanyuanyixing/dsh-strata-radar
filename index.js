@@ -102,8 +102,7 @@ export function apply(ctx, config) {
                 return;
             }
             const wanted = new URLSearchParams((request.url ?? '').split('?')[1] ?? '').get('server');
-            const probes = [];
-            for (const server of servers) {
+            const probes = await Promise.all(servers.map(async (server) => {
                 let alive = false;
                 try {
                     await readJson(server.url, '/health', server.apiKey, PROBE_TIMEOUT_MS);
@@ -112,8 +111,8 @@ export function apply(ctx, config) {
                 catch { /* down: recorded below */ }
                 if (alive)
                     seen.set(server.name, Date.now());
-                probes.push({ name: server.name, url: server.url, alive });
-            }
+                return { name: server.name, url: server.url, alive };
+            }));
             const urlOf = (name) => servers.find((server) => server.name === name)?.url ?? null;
             const base = { server: null, serverUrl: null, servers: names, probes };
             let followed = null;
