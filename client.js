@@ -1,0 +1,390 @@
+/**
+ * Client half of the Strata Radar bundle.
+ *
+ * A pill next to the message composer: the state dot and the one number that
+ * matters right now. On hover — or pinned with a click — a quick-view card
+ * carries the speeds (official-monitor layout: big figures, min/max lines,
+ * one shared chart), the expert load and the last request. Numbers are
+ * copyable while the card is pinned; Escape closes it.
+ *
+ * Design sources: C:\Users\40331\.dsh\plugins\dsh-strata-radar\docs\视觉设计规格.md
+ * and the Strata official monitor (terminal/serve/web/app.js spark(), tokens.css).
+ */
+window.__ModuleLoader__.load({
+    id: 'dsh-strata-radar',
+    factory(require) {
+        const React = require('react');
+        const h = React.createElement;
+        const { useEffect, useRef, useState } = React;
+
+        const POLL_MS = 5000;
+        const HOVER_IN_MS = 150;
+        const HOVER_OUT_MS = 300;
+        const STYLE_ID = 'dsh-strata-radar-style';
+
+        /** Scoped styles, injected once. Surfaces follow DSH theme variables; the state and channel colors are local light-dark() pairs. */
+        const CSS = `
+.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.4;white-space:nowrap;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-red:light-dark(#b91c1c,#f87171);--radar-red-text:light-dark(#b91c1c,#fca5a5);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
+.radar-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--radar-surface);border:1px solid var(--radar-border);color:var(--radar-text);cursor:pointer;user-select:none}
+.radar-pill:hover{border-color:var(--dsw-alias-border-l3,#6e6e73)}
+.radar-pill:focus-visible{outline:2px solid var(--dsw-focus-ring-color,#7aa2f7);outline-offset:2px}
+.radar-pinned{border-color:var(--radar-pin,#f59e0b);box-shadow:0 0 0 2px color-mix(in srgb,var(--radar-pin,#f59e0b) 30%,transparent)}
+.radar-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.radar-dot-hollow{background:transparent!important;border:1.5px solid var(--radar-gray)}
+.radar-breathe{animation:radar-breathe 2.4s ease-in-out infinite}
+@keyframes radar-breathe{0%,100%{opacity:1}50%{opacity:.55}}
+.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;animation:radar-in 120ms ease-out}
+.radar-card-open{pointer-events:auto}
+@keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
+.radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.radar-chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.radar-chip-gen{background:light-dark(#fdf0d5,rgba(245,158,11,.16));color:var(--radar-amber)}
+.radar-chip-read{background:light-dark(#e0f2fe,rgba(56,189,248,.16));color:var(--radar-sky)}
+.radar-chip-idle{background:light-dark(#dcfce7,rgba(34,197,94,.16));color:var(--radar-green)}
+.radar-chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:var(--radar-gray-text)}
+.radar-model{font-size:12px;font-weight:600;max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.radar-port{font-size:11px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
+.radar-speeds{display:flex;justify-content:space-between;gap:12px;margin:6px 0 2px}
+.radar-speed-col{display:flex;flex-direction:column;gap:5px;min-width:0}
+.radar-speed-right{text-align:right}
+.radar-speed-value{font-size:30px;font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.radar-speed-value small{font-size:13px;font-weight:500;color:var(--radar-text3);margin-left:4px}
+.radar-speed-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:-3px}
+.radar-dim .radar-speed-value{color:var(--radar-text2)}
+.radar-chart{width:100%;height:32px;display:block;margin:8px 0 2px}
+.radar-chart-dec{color:var(--radar-amber)}
+.radar-chart-pre{color:var(--radar-sky)}
+.radar-chart-note{font-size:11px;color:var(--radar-text3)}
+.radar-progress{margin:8px 0}
+.radar-progress-title{font-size:11px;color:var(--radar-text2);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.radar-progress-track{height:6px;border-radius:3px;background:var(--radar-track);overflow:hidden}
+.radar-progress-fill{height:100%;border-radius:3px;background:var(--radar-sky);transition:width 300ms ease}
+.radar-sep{border-top:1px solid var(--radar-border);margin-top:10px;padding-top:8px}
+.radar-kv{display:flex;gap:8px;align-items:baseline;margin:4px 0}
+.radar-kv-label{color:var(--radar-text2);min-width:64px}
+.radar-kv-value{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.radar-sub{font-size:11px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
+.radar-foot{font-size:11px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
+.radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
+.radar-copy{cursor:copy;border-radius:3px;padding:0 1px}
+.radar-flash{background:color-mix(in srgb,var(--radar-amber) 22%,transparent)}
+.radar-server-btn{font:inherit;font-size:11px;line-height:1.2;color:inherit;background:transparent;border:1px solid var(--radar-border);border-radius:4px;padding:0 5px;cursor:pointer;opacity:.85}
+.radar-server-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08));opacity:1}
+.radar-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){.radar-breathe{animation:none}.radar-card{animation:none}.radar-progress-fill{transition:none}}
+`;
+
+        const pinKey = (sessionId) => sessionId ? `dsh-strata-radar.pin.${sessionId}` : 'dsh-strata-radar.pin';
+        const serverKey = (sessionId) => sessionId ? `dsh-strata-radar.server.${sessionId}` : 'dsh-strata-radar.server';
+
+        /** The five display states; the host's `offline` answers as 未检测到 like `undetected`. */
+        const STATE = {
+            generating: { word: '生成中', dot: 'var(--radar-amber)', chip: 'radar-chip-gen', breathe: true },
+            reading: { word: '读提示词', dot: 'var(--radar-sky)', chip: 'radar-chip-read', breathe: true },
+            idle: { word: '空闲', dot: 'var(--radar-green)', chip: 'radar-chip-idle', breathe: false },
+            unloaded: { word: '已卸载', dot: 'var(--radar-gray)', chip: 'radar-chip-unload', breathe: false },
+            undetected: { word: '未检测到', dot: 'var(--radar-gray)', chip: 'radar-chip-unload', breathe: false, hollow: true },
+        };
+
+        function isNil(value) { return value === null || value === undefined; }
+        function fmtInt(value) { return isNil(value) ? '—' : Math.round(value).toLocaleString('en-US'); }
+        function fmtSpeed(value) { return isNil(value) ? '—' : value.toFixed(1); }
+        function fmtSec(value) { return isNil(value) ? '—' : `${value.toFixed(1)} 秒`; }
+        function fmtGiB(mib) { return isNil(mib) ? '—' : `${(mib / 1024).toFixed(1)} GiB`; }
+        function fmtPct(part, whole) { return isNil(part) || isNil(whole) || !whole ? '—' : `${Math.round((part / whole) * 100)}%`; }
+        function shortUrl(url) { return String(url ?? '').replace(/^https?:\/\//, ''); }
+
+        /** The official monitor's spark geometry: nulls become zeros, each series auto-scales, area closes to the baseline. */
+        function sparkPaths(values) {
+            const list = (values || []).map((x) => (isNil(x) ? 0 : x));
+            if (list.length < 2)
+                return { line: '', area: '' };
+            const top = Math.max(1, ...list);
+            const pts = list.map((x, i) => [(i / (list.length - 1)) * 100, 30 - (x / top) * 26]);
+            const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(2)},${p[1].toFixed(2)}`).join('');
+            return { line, area: `${line}L100,32L0,32Z` };
+        }
+
+        /** Min/max of the 60-second window, in the official monitor's line style. */
+        function rangeLine(values) {
+            const list = (values || []).filter((x) => !isNil(x) && x > 0);
+            if (list.length === 0)
+                return '最低 — · 最高 —';
+            return `最低 ${fmtInt(Math.min(...list))} · 最高 ${fmtInt(Math.max(...list))}`;
+        }
+
+        function RadarPill({ sessionId }) {
+            const [data, setData] = useState(null);
+            const [hovered, setHovered] = useState(false);
+            const [pinned, setPinned] = useState(() => {
+                try { return localStorage.getItem(pinKey(sessionId)) === '1'; } catch { return false; }
+            });
+            const [manualServer, setManualServer] = useState(() => {
+                try { return localStorage.getItem(serverKey(sessionId)); } catch { return null; }
+            });
+            const [flash, setFlash] = useState(false);
+            const showTimer = useRef(null);
+            const hideTimer = useRef(null);
+            const announceRef = useRef(null);
+
+            useEffect(() => {
+                if (document.getElementById(STYLE_ID))
+                    return;
+                const style = document.createElement('style');
+                style.id = STYLE_ID;
+                style.textContent = CSS;
+                document.head.appendChild(style);
+            }, []);
+
+            useEffect(() => {
+                try {
+                    if (pinned)
+                        localStorage.setItem(pinKey(sessionId), '1');
+                    else
+                        localStorage.removeItem(pinKey(sessionId));
+                } catch { /* storage can be unavailable; the pin still works for this session */ }
+            }, [pinned, sessionId]);
+
+            useEffect(() => {
+                let stopped = false;
+                const load = () => {
+                    const path = manualServer
+                        ? `/strata/radar?server=${encodeURIComponent(manualServer)}`
+                        : '/strata/radar';
+                    fetch(path, { cache: 'no-store' })
+                        .then((response) => response.json())
+                        .then((payload) => { if (!stopped) setData(payload); })
+                        .catch(() => { if (!stopped) setData({ ok: false, state: 'undetected', servers: [], probes: [], server: null, serverUrl: null }); });
+                };
+                load();
+                const timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+                const onVisible = () => { if (!document.hidden) load(); };
+                document.addEventListener('visibilitychange', onVisible);
+                return () => {
+                    stopped = true;
+                    clearInterval(timer);
+                    document.removeEventListener('visibilitychange', onVisible);
+                };
+            }, [manualServer, sessionId]);
+
+            const announce = (text) => { if (announceRef.current) announceRef.current.textContent = text; };
+            const copy = (value) => {
+                if (isNil(value))
+                    return;
+                navigator.clipboard?.writeText(String(value)).then(() => {
+                    setFlash(true);
+                    announce('已复制');
+                    setTimeout(() => setFlash(false), 1200);
+                }).catch(() => { announce('复制失败'); });
+            };
+
+            const enter = () => {
+                if (pinned)
+                    return;
+                clearTimeout(hideTimer.current);
+                showTimer.current = setTimeout(() => setHovered(true), HOVER_IN_MS);
+            };
+            const leave = () => {
+                clearTimeout(showTimer.current);
+                if (pinned)
+                    return;
+                hideTimer.current = setTimeout(() => setHovered(false), HOVER_OUT_MS);
+            };
+            const togglePin = () => setPinned((value) => !value);
+            const onKey = (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    togglePin();
+                }
+                else if (event.key === 'Escape') {
+                    setHovered(false);
+                    setPinned(false);
+                }
+            };
+            const cycleServer = (event) => {
+                event.stopPropagation();
+                const names = Array.isArray(data?.servers) ? data.servers : [];
+                if (names.length < 2)
+                    return;
+                const order = [null, ...names];
+                const index = order.indexOf(manualServer);
+                const next = order[(index + 1) % order.length] ?? null;
+                setManualServer(next);
+                try {
+                    if (next === null)
+                        localStorage.removeItem(serverKey(sessionId));
+                    else
+                        localStorage.setItem(serverKey(sessionId), next);
+                } catch { /* session-local only */ }
+            };
+
+            if (data === null)
+                return null;
+
+            const state = data.state === 'offline' ? 'undetected' : (data.state ?? 'undetected');
+            const meta = STATE[state] ?? STATE.undetected;
+            const open = pinned || hovered;
+            const probes = Array.isArray(data.probes) ? data.probes : [];
+            const last = data.last_request ?? null;
+            const experts = data.experts ?? {};
+            const run = data.run ?? {};
+
+            const copyProps = (value) => isNil(value)
+                ? {}
+                : {
+                    className: 'radar-copy',
+                    title: '点击复制',
+                    onClick: (event) => { event.stopPropagation(); copy(value); },
+                };
+            const speedValue = (text, copyValue) => h('span', {
+                className: 'radar-speed-value' + (flash ? ' radar-flash' : ''),
+                ...copyProps(copyValue),
+            }, [text, h('small', { key: 'u' }, ' t/s')]);
+            const speedCol = ({ value, copyValue, sub, range, dim, right }) => h('div', {
+                className: 'radar-speed-col' + (dim ? ' radar-dim' : '') + (right ? ' radar-speed-right' : ''),
+            }, [
+                h('div', { key: 'v' }, speedValue(value, copyValue)),
+                h('div', { key: 's', className: 'radar-speed-sub' }, sub),
+                h('div', { key: 'r', className: 'radar-speed-range' }, range),
+            ]);
+
+            const cardShell = (blocks) => h('div', {
+                className: 'radar-card' + (pinned ? ' radar-card-open' : ''),
+                role: 'group',
+                'aria-label': 'Strata 速览',
+                onClick: (event) => event.stopPropagation(),
+            }, blocks);
+
+            const head = h('div', { className: 'radar-head' }, [
+                h('span', { key: 'c', className: `radar-chip ${meta.chip}` }, meta.word),
+                ...(data.model ? [h('span', { key: 'm', className: 'radar-model', title: data.model }, data.model)] : []),
+                ...(data.serverUrl ? [h('span', { key: 'p', className: 'radar-port' }, `端口 ${shortUrl(data.serverUrl)} · 引擎 ${data.engine ?? '—'}`)] : []),
+            ]);
+
+            let card = null;
+            if (state === 'undetected') {
+                card = cardShell([
+                    head,
+                    h('div', { key: 'e', className: 'radar-empty' }, probes.length === 0
+                        ? '还没有配置任何 Strata 端口——请在插件设置里添加。'
+                        : `探测了 ${probes.map((probe) => shortUrl(probe.url)).join(' 与 ')}，都没有应答。Strata 可能没有在运行，或端口有变化。`),
+                    ...probes.map((probe, index) => h('div', { key: index, className: 'radar-sub' }, `${shortUrl(probe.url)} 无应答`)),
+                ]);
+            }
+            else if (state === 'unloaded') {
+                card = cardShell([
+                    head,
+                    h('div', { key: 'e', className: 'radar-empty' }, '模型已卸载——权重与专家已释放，下一次请求会自动重新加载（那次会慢一些）。'),
+                ]);
+            }
+            else {
+                const generating = state === 'generating';
+                const reading = state === 'reading';
+                const decodeNow = generating ? data.tok_s : run.decode_tok_s ?? last?.decode_tok_s ?? null;
+                const decodeSub = generating ? '生成 · 当前' : reading ? '生成 · 上一次' : '生成 · 本轮均值';
+                const prefillNow = reading || generating ? data.prefill_tok_s : null;
+                const prefillValue = prefillNow ?? run.prefill_tok_s ?? last?.prefill_tok_s ?? null;
+                const prefillSub = prefillNow !== null && prefillNow !== undefined ? '读入 · 本请求' : '读入 · 本轮均值';
+                const blocks = [head];
+                if (state === 'idle')
+                    blocks.push(h('div', { key: 'i', className: 'radar-note' }, '服务就绪，等待请求。'));
+                if (reading && data.prompt_read !== null && data.prompt_total) {
+                    blocks.push(h('div', { key: 'p', className: 'radar-progress' }, [
+                        h('div', { key: 't', className: 'radar-progress-title' }, `正在读提示词 ${fmtInt(data.prompt_read)} / ${fmtInt(data.prompt_total)} token（${fmtPct(data.prompt_read, data.prompt_total)}）`),
+                        h('div', { key: 'k', className: 'radar-progress-track' }, h('div', {
+                            className: 'radar-progress-fill',
+                            style: { width: `${Math.min(100, Math.round((data.prompt_read / data.prompt_total) * 100))}%` },
+                        })),
+                    ]));
+                }
+                blocks.push(h('div', { key: 's', className: 'radar-speeds' }, [
+                    speedCol({ value: fmtSpeed(decodeNow), copyValue: decodeNow, sub: decodeSub, range: rangeLine(data.history?.tok_s), dim: reading, right: false }),
+                    speedCol({ value: isNil(prefillValue) ? '—' : fmtInt(prefillValue), copyValue: prefillValue, sub: prefillSub, range: rangeLine(data.history?.prefill_tok_s), dim: false, right: true }),
+                ]));
+                const gen = sparkPaths(data.history?.tok_s);
+                const pre = sparkPaths(data.history?.prefill_tok_s);
+                const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round', vectorEffect: 'non-scaling-stroke' };
+                blocks.push(h('div', { key: 'c' }, [
+                    h('svg', { key: 'svg', className: 'radar-chart', viewBox: '0 0 100 32', preserveAspectRatio: 'none', role: 'img', 'aria-label': '最近 60 秒速度曲线' }, [
+                        h('g', { key: 'g', className: 'radar-chart-dec' }, [
+                            h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: gen.area }),
+                            h('path', { key: 'l', ...stroke, d: gen.line }),
+                        ]),
+                        h('g', { key: 'p', className: 'radar-chart-pre' }, [
+                            h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: pre.area }),
+                            h('path', { key: 'l', ...stroke, d: pre.line }),
+                        ]),
+                    ]),
+                    h('div', { key: 'n', className: 'radar-chart-note' }, '琥珀线＝生成 · 天蓝线＝读入 · 最近 60 秒 · 缺值画零线'),
+                ]));
+                blocks.push(h('div', { key: 'x', className: 'radar-sep' }, [
+                    h('div', { key: 'k', className: 'radar-kv' }, [
+                        h('span', { key: 'l', className: 'radar-kv-label' }, '专家加载'),
+                        h('span', {
+                            className: 'radar-kv-value' + (flash ? ' radar-flash' : ''),
+                            ...copyProps(experts.resident),
+                        }, `显存驻留 ${fmtInt(experts.resident)} / ${fmtInt(experts.total)} 个（${fmtPct(experts.resident, experts.total)}）`),
+                    ]),
+                    h('div', { key: 's1', className: 'radar-sub' }, `显存缓存 ${fmtGiB(experts.cache_mib)} · 内存竞技场 ${fmtGiB(data.arena_mib)} · 上一次请求从 SSD 读 ${fmtInt(last?.file_blobs)} 条${!isNil(last?.file_mb) ? ` / ${Math.round(last.file_mb)} MiB` : ''}`),
+                    h('div', { key: 's2', className: 'radar-sub' }, '其余专家不常驻显存，按需流入。'),
+                ]));
+                blocks.push(h('div', { key: 'f', className: 'radar-foot radar-sep' }, last
+                    ? `上一次请求 ${fmtSec(last.duration_s)} · 输出 ${fmtInt(last.output_tokens)} token · 首字 ${isNil(last.first_token_s) ? '—' : `${last.first_token_s.toFixed(1)} 秒`} · 排队 ${data.queued ?? 0}`
+                    : '暂无请求历史'));
+                card = cardShell(blocks);
+            }
+
+            const pillText = state === 'generating' && data.tok_s !== null
+                ? `Strata · 生成中 ${Math.round(data.tok_s)} t/s`
+                : state === 'reading' && data.prompt_read !== null && data.prompt_total
+                    ? `Strata · 读提示词 ${fmtPct(data.prompt_read, data.prompt_total)}`
+                    : `Strata · ${meta.word}`;
+
+            const children = [
+                h('span', {
+                    key: 'dot',
+                    className: 'radar-dot' + (meta.hollow ? ' radar-dot-hollow' : '') + (meta.breathe ? ' radar-breathe' : ''),
+                    style: meta.hollow ? undefined : { background: meta.dot },
+                }),
+                h('span', { key: 'label' }, pillText),
+            ];
+            if ((data.servers ?? []).length > 1) {
+                children.push(h('button', {
+                    key: 'server',
+                    type: 'button',
+                    className: 'radar-server-btn',
+                    'aria-label': '切换 Strata 端口',
+                    onClick: cycleServer,
+                }, manualServer ?? '自动'));
+            }
+            if (open)
+                children.push(card);
+            children.push(h('span', { key: 'live', ref: announceRef, className: 'radar-sr', 'aria-live': 'polite' }));
+
+            return h('span', {
+                className: 'radar-root radar-pill' + (pinned ? ' radar-pinned' : ''),
+                style: { '--radar-pin': meta.dot },
+                'data-strata-radar': 'true',
+                tabIndex: 0,
+                'aria-label': `${pillText}（回车或空格钉住速览，Esc 收起）`,
+                onMouseEnter: enter,
+                onMouseLeave: leave,
+                onClick: togglePin,
+                onKeyDown: onKey,
+            }, children);
+        }
+
+        return {
+            inject: ['slots'],
+            apply(ctx) {
+                ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
+                    name: 'conversation.composer.dock',
+                    id: 'strata-radar',
+                    order: 1,
+                }, RadarPill));
+            },
+        };
+    },
+});

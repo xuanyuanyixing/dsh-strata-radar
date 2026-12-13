@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Strata radar",
+    "description": "Watches local Strata servers from the composer: probes configured ports, follows the live one, and shows state, decode/prefill speeds and expert residency; reports undetected when none answers. Click the pill to pin the quick-view; numbers are copyable while pinned.",
+    "detail": "docs/DETAIL.md"
+  }
+}
