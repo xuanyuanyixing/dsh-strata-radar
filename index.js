@@ -99,18 +99,22 @@ const FLOATING_HTML = `<!doctype html>
 body{margin:0;background:light-dark(#f5f5f7,#17181a);font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:light-dark(#1f2328,#e6e6e6)}
 .card{max-width:480px;margin:10px auto;padding:12px 14px;border:1px solid light-dark(#d0d7de,#3a3a3c);border-radius:10px;background:light-dark(#ffffff,#2c2c2e)}
 .head{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
-.chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px}
+.chip{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px}
 .chip-idle{background:light-dark(#dcfce7,rgba(34,197,94,.16));color:light-dark(#166534,#22c55e)}
 .chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:light-dark(#4b5563,#c9c9d1)}
+.panelL{border:1px solid light-dark(#d0d7de,#3a3a3c);border-radius:8px;padding:8px 10px}
+.ttl{font-size:12px;opacity:.65;margin-bottom:4px}
+.pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:light-dark(#e5e7eb,#3f3f46);overflow:hidden;margin:4px 0}
+.bar>i{display:block;height:100%;border-radius:3px;background:light-dark(#0369a1,#38bdf8)}
 .chip-gen{background:light-dark(#fdf0d5,rgba(245,158,11,.16));color:light-dark(#92400e,#f59e0b)}
-.chip-read{background:light-dark(#e0f2fe,rgba(56,189,248,.16));color:light-dark(#075985,#38bdf8)}
+.chip-read{background:light-dark(#e0f2fe,rgba(56,189,248,.16));color:light-dark(#0369a1,#38bdf8)}
 .model{font-weight:600}
-.port{margin-left:auto;font-size:11px;opacity:.65}
+.port{margin-left:auto;font-size:12px;opacity:.65}
 .speeds{display:flex;justify-content:space-between;gap:12px}
 .col{display:flex;flex-direction:column;gap:2px;min-width:0}
 .num{font-size:36px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 .num small{font-size:13px;font-weight:500;opacity:.6;margin-left:3px}
-.num small{font-size:12px;font-weight:500;opacity:.6;margin-left:3px}
 .sub{font-size:12px;opacity:.65}
 .range{font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
 svg{width:100%;height:32px;display:block;margin:8px 0 2px}
@@ -120,13 +124,12 @@ svg{width:100%;height:32px;display:block;margin:8px 0 2px}
 .cols{display:flex;gap:10px;align-items:flex-start}
 .colL{flex:1 1 56%;min-width:0}
 .colR{flex:1 1 44%;min-width:0;display:flex;flex-direction:column;gap:8px}
-.mini{border:1px solid light-dark(#d0d7de,#33363a);border-radius:8px;padding:6px 8px}
+.mini{border:1px solid light-dark(#d0d7de,#3a3a3c);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
 .mini .ml{font-size:12px;opacity:.65}
 .mini .mv{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 .mini .mu{font-size:12px;font-weight:500;opacity:.65;margin-left:3px}
 .mini .ms{font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
 .mini svg{width:100%;height:16px;display:block;margin-top:4px}
-.mempty{font-size:11px;opacity:.65;margin-top:3px}
 .foot{font-size:12px;opacity:.65;font-variant-numeric:tabular-nums}
 .prog-track{height:6px;border-radius:3px;background:light-dark(#e5e7eb,#3f3f46);overflow:hidden;margin-top:4px}
 .prog-fill{height:100%;border-radius:3px;background:light-dark(#0369a1,#38bdf8)}
@@ -170,7 +173,7 @@ function render(d) {
         document.getElementById('c').innerHTML = '<div class="empty">未检测到：' + ((d.probes || []).map(function (p) { return p.url + ' 无应答'; }).join(' · ') || '无配置端口') + '</div>';
         return;
     }
-    var st = d.state;
+    var st = d.state === 'offline' ? 'undetected' : d.state;
     var chip = st === 'generating' ? 'chip-gen' : st === 'reading' ? 'chip-read' : st === 'unloaded' ? 'chip-unload' : 'chip-idle';
     var word = st === 'generating' ? '生成中' : st === 'reading' ? '读提示词' : st === 'unloaded' ? '已卸载' : '空闲';
     if (st === 'unloaded') {
@@ -194,6 +197,7 @@ function render(d) {
         '<div class="head"><span class="chip ' + chip + '">' + word + '</span>'
         + '<span class="model">' + (d.model || '') + '</span>'
         + '<span class="port">' + (d.serverUrl ? String(d.serverUrl).replace(/^https?:\\/\\//, '') : '') + (d.engine ? ' · 引擎 ' + d.engine : '') + '</span></div>'
+        + (st === 'reading' && d.prompt_read != null && d.prompt_total ? '<div class="prog"><div class="sub">正在读提示词 ' + fmt(d.prompt_read) + ' / ' + fmt(d.prompt_total) + '</div><div class="prog-track"><div class="prog-fill" style="width:' + Math.min(100, Math.round((d.prompt_read / d.prompt_total) * 100)) + '%"></div></div></div>' : '')
         + '<div class="speeds">'
         + '<div class="col"><span class="num">' + (d.tok_s == null ? '—' : d.tok_s.toFixed(1)) + '<small>t/s</small></span>'
         + '<span class="sub">' + (st === 'generating' ? 'Decode · 当前' : 'Decode · 本轮均值') + '</span>'
@@ -201,7 +205,6 @@ function render(d) {
         + '<div class="col" style="text-align:right"><span class="num">' + (run.prefill_tok_s == null ? '—' : fmt(run.prefill_tok_s)) + '<small>t/s</small></span>'
         + '<span class="sub">' + (st === 'reading' || st === 'generating' ? 'Prefill · 本请求' : 'Prefill · 本轮均值') + '</span>'
         + '<span class="range">' + (rp && rp.min != null ? '最低 ' + Math.round(rp.min) + ' · 最高 ' + Math.round(rp.max) : '') + '</span></div></div>'
-        + (st === 'reading' && d.prompt_read != null && d.prompt_total ? '<div class="prog"><div class="sub">正在读提示词 ' + fmt(d.prompt_read) + ' / ' + fmt(d.prompt_total) + '</div><div class="prog-track"><div class="prog-fill" style="width:' + Math.min(100, Math.round((d.prompt_read / d.prompt_total) * 100)) + '%"></div></div></div>' : '')
         + '<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-label="速度曲线">'
         + '<g style="color:light-dark(#b45309,#f59e0b)"><path d="' + g.area + '" fill="currentColor" opacity="0.12"/><path d="' + g.line + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>'
         + '<g style="color:light-dark(#0ea5e9,#38bdf8)"><path d="' + p.area + '" fill="currentColor" opacity="0.12"/><path d="' + p.line + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>'
@@ -209,7 +212,7 @@ function render(d) {
         + ' · '
         + '<span style="color:light-dark(#0ea5e9,#38bdf8);display:inline-flex;align-items:center"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><path d="M1 3 H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> Prefill'
         + ' · 最近 60 秒 · 缺值画零线</div>'
-        + '<div class="sep cols"><div class="colL"><div class="ml">专家存放</div><div class="ms">显存 ' + pct + ' · ' + fmt(ex.resident) + ' / ' + fmt(ex.total) + ' · ' + (ex.cache_mib != null ? (ex.cache_mib / 1024).toFixed(1) + ' GB' : '—') + '</div><div class="flw" style="font-size:12px;color:light-dark(#0369a1,#38bdf8);margin:2px 0 2px 10px">↕ 自适应交换 · 热进冷出</div><div class="ms">内存 ' + (d.arena_mib != null ? (d.arena_mib / 1024).toFixed(1) + ' GB' : '—') + ' · 专家工作副本</div><div class="flw" style="font-size:12px;opacity:.65;margin:2px 0 2px 10px">▲ 按需补读 · SSD ▸ 内存 ▸ 显存</div><div class="ms">SSD ' + ssd + '</div></div>'
+        + '<div class="sep cols"><div class="colL panelL"><div class="ttl">专家存放</div><div class="ms">显存 <span class="pct">' + pct + '</span></div><div class="bar"><i style="width:' + (ex.resident != null && ex.total ? Math.min(100, Math.round((ex.resident / ex.total) * 100)) : 0) + '%"></i></div><div class="ms">' + fmt(ex.resident) + ' / ' + fmt(ex.total) + ' · ' + (ex.cache_mib != null ? (ex.cache_mib / 1024).toFixed(1) + ' GB' : '—') + '</div><div class="flw" style="font-size:12px;color:light-dark(#0369a1,#38bdf8);margin:2px 0 2px 10px">↕ 自适应交换 · 热进冷出</div><div class="ms">内存 ' + (d.arena_mib != null ? (d.arena_mib / 1024).toFixed(1) + ' GB' : '—') + ' · 专家工作副本</div><div class="flw" style="font-size:12px;opacity:.65;margin:2px 0 2px 10px">▲ 按需补读 · SSD ▸ 内存 ▸ 显存</div><div class="ms">SSD ' + ssd + '</div></div>'
         + '<div class="colR">' + miniCard('PCIe', pcie.rxMb != null ? '<span class="mv">' + fmtRateNum(pcie.rxMb).num + '<span class="mu">' + fmtRateNum(pcie.rxMb).unit + '</span></span>' : '<span class="mv">—</span>', pcie.gen != null && pcie.width != null ? '链路 Gen' + pcie.gen + ' x' + pcie.width : '—', miniSpark(d.history && d.history.pcie_rx)) + miniCard('磁盘读取', disk.readMb != null ? '<span class="mv">' + fmtRateNum(disk.readMb).num + '<span class="mu">' + fmtRateNum(disk.readMb).unit + '</span></span>' : '<span class="mv">—</span>', disk.writeMb != null ? '写入 ' + fmtRate(disk.writeMb) : '—', miniSpark(d.history && d.history.disk_read)) + '</div></div>'
         + '<div class="foot">上一次请求 ' + (last ? last.duration_s.toFixed(1) + ' 秒 · 输出 ' + fmt(last.output_tokens) + ' token · 首字 ' + (last.first_token_s != null ? last.first_token_s.toFixed(1) + ' 秒' : '—') : '—') + ' · 排队 ' + (d.queued == null ? '—' : d.queued) + '</div>';
 }

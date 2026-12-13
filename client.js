@@ -68,7 +68,6 @@ window.__ModuleLoader__.load({
 .radar-progress-track{height:6px;border-radius:3px;background:var(--radar-track);overflow:hidden}
 .radar-progress-fill{height:100%;border-radius:3px;background:var(--radar-sky);transition:width 300ms ease}
 .radar-sep{border-top:1px solid var(--radar-border);margin-top:10px;padding-top:8px}
-.radar-kv{display:flex;gap:8px;align-items:baseline;margin:4px 0}
 .radar-sub{font-size:12px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
 .radar-exp-title{font-size:12px;color:var(--radar-text3);margin:2px 0 6px}
 .radar-exp-layer{display:flex;align-items:center;gap:8px;margin:2px 0}
@@ -84,7 +83,7 @@ window.__ModuleLoader__.load({
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
 .radar-mini-label{font-size:12px;color:var(--radar-text3)}
-.radar-mini-value{font-size:16px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.radar-mini-value{font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
 .radar-mini-unit{font-size:12px;font-weight:500;color:var(--radar-text3);margin-left:3px}
 .radar-mini-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky)}
