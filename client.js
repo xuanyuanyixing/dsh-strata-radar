@@ -24,8 +24,8 @@ window.__ModuleLoader__.load({
 
         /** Scoped styles, injected once. Surfaces follow DSH theme variables; the state and channel colors are local light-dark() pairs. */
         const CSS = `
-.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.4;white-space:nowrap;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-red:light-dark(#b91c1c,#f87171);--radar-red-text:light-dark(#b91c1c,#fca5a5);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
-.radar-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--radar-surface);border:1px solid var(--radar-border);color:var(--radar-text);cursor:pointer;user-select:none}
+.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.3;white-space:nowrap;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-red:light-dark(#b91c1c,#f87171);--radar-red-text:light-dark(#b91c1c,#fca5a5);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
+.radar-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--radar-surface);border:1px solid var(--radar-border);color:var(--radar-text);cursor:pointer;user-select:none}
 .radar-pill:hover{border-color:var(--dsw-alias-border-l3,#6e6e73)}
 .radar-pill:focus-visible{outline:2px solid var(--dsw-focus-ring-color,#7aa2f7);outline-offset:2px}
 .radar-pinned{border-color:var(--radar-pin,#f59e0b);box-shadow:0 0 0 2px color-mix(in srgb,var(--radar-pin,#f59e0b) 30%,transparent)}
@@ -38,13 +38,13 @@ window.__ModuleLoader__.load({
 @keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 .radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;cursor:grab}
 .radar-head:active{cursor:grabbing}
-.radar-chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
+.radar-chip{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
 .radar-chip-gen{background:light-dark(#fdf0d5,rgba(245,158,11,.16));color:var(--radar-amber)}
 .radar-chip-read{background:light-dark(#e0f2fe,rgba(56,189,248,.16));color:var(--radar-sky)}
 .radar-chip-idle{background:light-dark(#dcfce7,rgba(34,197,94,.16));color:var(--radar-green)}
 .radar-chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:var(--radar-gray-text)}
 .radar-model-line{margin:0 0 8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}
-.radar-port{font-size:11px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
+.radar-port{font-size:12px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
 .radar-speeds{display:flex;justify-content:space-between;gap:12px;margin:6px 0 2px}
 .radar-speed-col{display:flex;flex-direction:column;gap:5px;min-width:0}
 .radar-speed-right{text-align:right}
@@ -56,17 +56,17 @@ window.__ModuleLoader__.load({
 .radar-chart{width:100%;height:32px;display:block;margin:8px 0 2px}
 .radar-chart-dec{color:var(--radar-amber)}
 .radar-chart-pre{color:var(--radar-sky)}
-.radar-chart-note{font-size:11px;color:var(--radar-text3)}
+.radar-chart-note{font-size:12px;color:var(--radar-text3)}
 .radar-progress{margin:8px 0}
-.radar-progress-title{font-size:11px;color:var(--radar-text2);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.radar-progress-title{font-size:12px;color:var(--radar-text2);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .radar-progress-track{height:6px;border-radius:3px;background:var(--radar-track);overflow:hidden}
 .radar-progress-fill{height:100%;border-radius:3px;background:var(--radar-sky);transition:width 300ms ease}
 .radar-sep{border-top:1px solid var(--radar-border);margin-top:10px;padding-top:8px}
 .radar-kv{display:flex;gap:8px;align-items:baseline;margin:4px 0}
 .radar-kv-label{color:var(--radar-text2);min-width:64px}
 .radar-kv-value{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.radar-sub{font-size:11px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
-.radar-foot{font-size:11px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-sub{font-size:12px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
+.radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
 .radar-copy{cursor:copy;border-radius:3px;padding:0 1px}
@@ -297,12 +297,11 @@ window.__ModuleLoader__.load({
             const copyProps = (value) => isNil(value)
                 ? {}
                 : {
-                    className: 'radar-copy',
                     title: '点击复制',
                     onClick: (event) => { event.stopPropagation(); if (!suppressClick.current) copy(value); },
                 };
             const speedValue = (text, copyValue) => h('span', {
-                className: 'radar-speed-value' + (flash ? ' radar-flash' : ''),
+                className: 'radar-speed-value' + (flash ? ' radar-flash' : '') + (!isNil(copyValue) ? ' radar-copy' : ''),
                 ...copyProps(copyValue),
             }, [text, h('small', { key: 'u' }, ' t/s')]);
             const speedCol = ({ value, copyValue, sub, range, dim, right }) => h('div', {
@@ -400,7 +399,7 @@ window.__ModuleLoader__.load({
                     h('div', { key: 'k', className: 'radar-kv' }, [
                         h('span', { key: 'l', className: 'radar-kv-label' }, '专家加载'),
                         h('span', {
-                            className: 'radar-kv-value' + (flash ? ' radar-flash' : ''),
+                            className: 'radar-kv-value' + (flash ? ' radar-flash' : '') + (!isNil(experts.resident) ? ' radar-copy' : ''),
                             ...copyProps(experts.resident),
                         }, `显存驻留 ${fmtInt(experts.resident)} / ${fmtInt(experts.total)} 个（${fmtPct(experts.resident, experts.total)}）`),
                     ]),
