@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
 .radar-dot-hollow{background:transparent!important;border:1.5px solid var(--radar-gray)}
 .radar-breathe{animation:radar-breathe 2.4s ease-in-out infinite}
 @keyframes radar-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;animation:radar-in 120ms ease-out}
+.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:text;-webkit-user-select:text;animation:radar-in 120ms ease-out}
 .radar-card-open{pointer-events:auto}
 @keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 .radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;cursor:grab}
@@ -94,7 +94,7 @@ window.__ModuleLoader__.load({
         function fmtInt(value) { return isNil(value) ? '—' : Math.round(value).toLocaleString('en-US'); }
         function fmtSpeed(value) { return isNil(value) ? '—' : value.toFixed(1); }
         function fmtSec(value) { return isNil(value) ? '—' : `${value.toFixed(1)} 秒`; }
-        function fmtGiB(mib) { return isNil(mib) ? '—' : `${(mib / 1024).toFixed(1)} GiB`; }
+        function fmtGiB(mib) { return isNil(mib) ? '—' : `${(mib / 1024).toFixed(1)} GB`; }
         function fmtPct(part, whole) { return isNil(part) || isNil(whole) || !whole ? '—' : `${Math.round((part / whole) * 100)}%`; }
         function shortUrl(url) { return String(url ?? '').replace(/^https?:\/\//, ''); }
 
@@ -403,7 +403,7 @@ window.__ModuleLoader__.load({
                             ...copyProps(experts.resident),
                         }, `显存驻留 ${fmtInt(experts.resident)} / ${fmtInt(experts.total)} 个（${fmtPct(experts.resident, experts.total)}）`),
                     ]),
-                    h('div', { key: 's1', className: 'radar-sub' }, `显存缓存 ${fmtGiB(experts.cache_mib)} · 内存竞技场 ${fmtGiB(data.arena_mib)} · 上一次请求从 SSD 读 ${fmtInt(last?.file_blobs)} 条${!isNil(last?.file_mb) ? ` / ${Math.round(last.file_mb)} MiB` : ''}`),
+                    h('div', { key: 's1', className: 'radar-sub' }, `显存里的专家缓存 ${fmtGiB(experts.cache_mib)} · 内存里的专家占 ${fmtGiB(data.arena_mib)} · 上一次请求从 SSD 补读了 ${fmtInt(last?.file_blobs)} 块专家数据${!isNil(last?.file_mb) ? `，共 ${Math.round(last.file_mb)} MB` : ''}`),
                     h('div', { key: 's2', className: 'radar-sub' }, '其余专家不常驻显存，按需流入。'),
                 ]));
                 blocks.push(h('div', { key: 'f', className: 'radar-foot radar-sep' }, last
