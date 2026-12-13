@@ -59,6 +59,10 @@ window.__ModuleLoader__.load({
 .radar-chart-dec{color:light-dark(#d97706,#f59e0b)}
 .radar-chart-pre{color:light-dark(#0284c7,#38bdf8)}
 .radar-chart-note{font-size:12px;color:var(--radar-text3)}
+.radar-note-flex{display:flex;align-items:center;flex-wrap:wrap;row-gap:2px}
+.radar-note-dec{color:light-dark(#d97706,#f59e0b);display:inline-flex;align-items:center}
+.radar-note-pre{color:light-dark(#0284c7,#38bdf8);display:inline-flex;align-items:center}
+.radar-note-flex svg{vertical-align:middle}
 .radar-progress{margin:8px 0}
 .radar-progress-title{font-size:12px;color:var(--radar-text2);margin-bottom:4px;font-variant-numeric:tabular-nums}
 .radar-progress-track{height:6px;border-radius:3px;background:var(--radar-track);overflow:hidden}
@@ -454,6 +458,9 @@ window.__ModuleLoader__.load({
                 const gen = sparkPaths(data.history?.tok_s);
                 const pre = sparkPaths(data.history?.prefill_tok_s);
                 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round', vectorEffect: 'non-scaling-stroke' };
+                const noteSwatch = () => h('svg', { key: 'sw', width: 18, height: 6, viewBox: '0 0 18 6', 'aria-hidden': 'true' }, [
+                    h('path', { key: 'p', d: 'M1 3 H17', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }),
+                ]);
                 blocks.push(h('div', { key: 'c' }, [
                     h('svg', { key: 'svg', className: 'radar-chart', viewBox: '0 0 100 32', preserveAspectRatio: 'none', role: 'img', 'aria-label': '最近 60 秒速度曲线' }, [
                         h('g', { key: 'g', className: 'radar-chart-dec' }, [
@@ -465,7 +472,13 @@ window.__ModuleLoader__.load({
                             h('path', { key: 'l', ...stroke, d: pre.line }),
                         ]),
                     ]),
-                    h('div', { key: 'n', className: 'radar-chart-note' }, '琥珀线＝Decode · 天蓝线＝Prefill · 最近 60 秒 · 缺值画零线'),
+                    h('div', { key: 'n', className: 'radar-chart-note radar-note-flex' }, [
+                        h('span', { key: 'd', className: 'radar-note-dec' }, [noteSwatch()]),
+                        ' Decode',
+                        h('span', { key: 's1' }, ' · '),
+                        h('span', { key: 'p', className: 'radar-note-pre' }, [noteSwatch()]),
+                        ' Prefill · 最近 60 秒 · 缺值画零线',
+                    ]),
                 ]));
                 blocks.push(h('div', { key: 'x', className: 'radar-sep radar-experts' }, [
                     h('div', { key: 't', className: 'radar-exp-title' }, '专家存放'),
