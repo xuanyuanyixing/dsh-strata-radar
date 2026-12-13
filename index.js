@@ -131,6 +131,11 @@ function spark(v) {
     var line = p.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('');
     return { line: line, area: line + 'L100,32L0,32Z' };
 }
+function mrg(range, live) {
+    if (live == null) return range;
+    if (!range || range.min == null) return { min: live, max: live };
+    return { min: Math.min(range.min, live), max: Math.max(range.max, live) };
+}
 function render(d) {
     if (!d) return;
     if (d.state === 'undetected') {
@@ -143,6 +148,8 @@ function render(d) {
     var g = spark(d.history && d.history.tok_s);
     var p = spark(d.history && d.history.prefill_tok_s);
     var run = d.run || {};
+    var rd = mrg(d.speed_range && d.speed_range.decode, d.tok_s);
+    var rp = mrg(d.speed_range && d.speed_range.prefill, run.prefill_tok_s);
     var last = d.last_request || null;
     var ex = d.experts || {};
     var pct = ex.resident != null && ex.total ? Math.round((ex.resident / ex.total) * 100) + '%' : '—';
@@ -156,10 +163,10 @@ function render(d) {
         + '<div class="speeds">'
         + '<div class="col"><span class="num">' + (d.tok_s == null ? '—' : d.tok_s.toFixed(1)) + '<small>t/s</small></span>'
         + '<span class="sub">' + (st === 'generating' ? 'Decode · 当前' : 'Decode · 本轮均值') + '</span>'
-        + '<span class="range">' + (d.speed_range && d.speed_range.decode && d.speed_range.decode.min != null ? '最低 ' + Math.round(d.speed_range.decode.min) + ' · 最高 ' + Math.round(d.speed_range.decode.max) : '') + '</span></div>'
+        + '<span class="range">' + (rd && rd.min != null ? '最低 ' + Math.round(rd.min) + ' · 最高 ' + Math.round(rd.max) : '') + '</span></div>'
         + '<div class="col" style="text-align:right"><span class="num">' + (run.prefill_tok_s == null ? '—' : fmt(run.prefill_tok_s)) + '<small>t/s</small></span>'
         + '<span class="sub">' + (st === 'reading' || st === 'generating' ? 'Prefill · 本请求' : 'Prefill · 本轮均值') + '</span>'
-        + '<span class="range">' + (d.speed_range && d.speed_range.prefill && d.speed_range.prefill.min != null ? '最低 ' + Math.round(d.speed_range.prefill.min) + ' · 最高 ' + Math.round(d.speed_range.prefill.max) : '') + '</span></div></div>'
+        + '<span class="range">' + (rp && rp.min != null ? '最低 ' + Math.round(rp.min) + ' · 最高 ' + Math.round(rp.max) : '') + '</span></div></div>'
         + '<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-label="速度曲线">'
         + '<path d="' + g.area + '" fill="#f59e0b" opacity="0.12"/><path d="' + g.line + '" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
         + '<path d="' + p.area + '" fill="#38bdf8" opacity="0.12"/><path d="' + p.line + '" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'

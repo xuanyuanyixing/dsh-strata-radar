@@ -389,7 +389,14 @@ window.__ModuleLoader__.load({
                         className: 'radar-float-btn',
                         'aria-label': '打开独立浮窗',
                         title: '打开独立浮窗（独立窗口，DSH 最小化也不消失；不置顶）',
-                        onClick: (event) => { event.stopPropagation(); window.open('/strata/radar/floating', 'strata-radar-floating', 'width=560,height=460'); },
+                        onClick: (event) => {
+                            event.stopPropagation();
+                            // The desktop shell opens the window but drops the URL: open blank, then navigate.
+                            const win = window.open('', 'strata-radar-floating', 'width=560,height=460');
+                            if (win) {
+                                try { win.location.href = '/strata/radar/floating'; } catch { /* shell may guard */ }
+                            }
+                        },
                     }, '⧉'),
                 ]),
                 ...(data.model ? [h('div', { key: 'm', className: 'radar-model-line radar-copy', ...copyProps(data.model), title: data.model }, data.model)] : []),
