@@ -45,8 +45,6 @@ window.__ModuleLoader__.load({
 .radar-chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:var(--radar-gray-text)}
 .radar-model-line{margin:0 0 8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .radar-port{font-size:12px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
-.radar-close{margin-left:6px;background:transparent;border:none;color:var(--radar-text3);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
-.radar-close:hover{color:var(--radar-text)}
 .radar-speeds{display:flex;justify-content:space-between;gap:12px;margin:6px 0 2px}
 .radar-speed-col{display:flex;flex-direction:column;gap:5px;min-width:0}
 .radar-speed-right{text-align:right}
@@ -56,8 +54,8 @@ window.__ModuleLoader__.load({
 .radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:-3px}
 .radar-dim .radar-speed-value{color:var(--radar-text2)}
 .radar-chart{width:100%;height:32px;display:block;margin:8px 0 2px}
-.radar-chart-dec{color:var(--radar-amber)}
-.radar-chart-pre{color:var(--radar-sky)}
+.radar-chart-dec{color:light-dark(#d97706,#f59e0b)}
+.radar-chart-pre{color:light-dark(#0284c7,#38bdf8)}
 .radar-chart-note{font-size:12px;color:var(--radar-text3)}
 .radar-progress{margin:8px 0}
 .radar-progress-title{font-size:12px;color:var(--radar-text2);margin-bottom:4px;font-variant-numeric:tabular-nums}
@@ -152,7 +150,6 @@ window.__ModuleLoader__.load({
             const suppressClick = useRef(false);
             const cardRef = useRef(null);
             const pillRef = useRef(null);
-            const suppressHover = useRef(false);
             const pointerDownRef = useRef(false);
 
             useEffect(() => {
@@ -230,14 +227,13 @@ window.__ModuleLoader__.load({
             };
 
             const enter = () => {
-                if (pinned || suppressHover.current)
+                if (pinned)
                     return;
                 clearTimeout(hideTimer.current);
                 showTimer.current = setTimeout(() => setHovered(true), HOVER_IN_MS);
             };
             const leave = () => {
                 clearTimeout(showTimer.current);
-                suppressHover.current = false;
                 if (pinned)
                     return;
                 hideTimer.current = setTimeout(() => setHovered(false), HOVER_OUT_MS);
@@ -292,12 +288,6 @@ window.__ModuleLoader__.load({
                 try { localStorage.removeItem(dragKey); } catch { /* storage can be unavailable */ }
             };
             const togglePin = () => setPinned((value) => !value);
-            /** Close the card entirely: unpin, hide, and suppress reopening until the mouse leaves the pill. */
-            const dismiss = () => {
-                setPinned(false);
-                setHovered(false);
-                suppressHover.current = true;
-            };
             const onKey = (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -391,14 +381,6 @@ window.__ModuleLoader__.load({
                 }, [
                     h('span', { key: 'c', className: `radar-chip ${meta.chip}` }, meta.word),
                     ...(data.serverUrl ? [h('span', { key: 'p', className: 'radar-port' }, `端口 ${shortUrl(data.serverUrl)} · 引擎 ${data.engine ?? '—'}`)] : []),
-                    h('button', {
-                        key: 'close',
-                        type: 'button',
-                        className: 'radar-close',
-                        'aria-label': '关闭速览',
-                        title: '关闭（或按 Esc）',
-                        onClick: (event) => { event.stopPropagation(); dismiss(); },
-                    }, '×'),
                 ]),
                 ...(data.model ? [h('div', { key: 'm', className: 'radar-model-line radar-copy', ...copyProps(data.model), title: data.model }, data.model)] : []),
             ]);
@@ -423,10 +405,10 @@ window.__ModuleLoader__.load({
                 const generating = state === 'generating';
                 const reading = state === 'reading';
                 const decodeNow = generating ? data.tok_s : run.decode_tok_s ?? last?.decode_tok_s ?? null;
-                const decodeSub = generating ? '生成 · 当前' : reading ? '生成 · 上一次' : '生成 · 本轮均值';
+                const decodeSub = generating ? 'Decode now' : reading ? 'Decode last request' : 'Decode · run average';
                 const prefillNow = reading || generating ? data.prefill_tok_s : null;
                 const prefillValue = prefillNow ?? run.prefill_tok_s ?? last?.prefill_tok_s ?? null;
-                const prefillSub = prefillNow !== null && prefillNow !== undefined ? '读入 · 本请求' : '读入 · 本轮均值';
+                const prefillSub = prefillNow !== null && prefillNow !== undefined ? 'Prefill this request' : 'Prefill · run average';
                 const blocks = [head];
                 if (state === 'idle')
                     blocks.push(h('div', { key: 'i', className: 'radar-note' }, '服务就绪，等待请求。'));
@@ -457,7 +439,7 @@ window.__ModuleLoader__.load({
                             h('path', { key: 'l', ...stroke, d: pre.line }),
                         ]),
                     ]),
-                    h('div', { key: 'n', className: 'radar-chart-note' }, '琥珀线＝生成 · 天蓝线＝读入 · 最近 60 秒 · 缺值画零线'),
+                    h('div', { key: 'n', className: 'radar-chart-note' }, '琥珀线＝Decode · 天蓝线＝Prefill · 最近 60 秒 · 缺值画零线'),
                 ]));
                 blocks.push(h('div', { key: 'x', className: 'radar-sep radar-experts' }, [
                     h('div', { key: 't', className: 'radar-exp-title' }, '专家存放'),
@@ -536,7 +518,7 @@ window.__ModuleLoader__.load({
                         return;
                     setHovered(false);
                 },
-                onClick: () => { pointerDownRef.current = false; if (open) dismiss(); else togglePin(); },
+                onClick: () => { pointerDownRef.current = false; togglePin(); },
                 onKeyDown: onKey,
             }, children);
         }
