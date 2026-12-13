@@ -351,7 +351,7 @@ window.__ModuleLoader__.load({
             }, [
                 h('div', { key: 'v' }, speedValue(value, copyValue)),
                 h('div', { key: 's', className: 'radar-speed-sub' }, sub),
-                h('div', { key: 'r', className: 'radar-speed-range' }, range),
+                h('div', { key: 'r', className: 'radar-speed-range', title: '统计范围：Strata 服务端保留的最近 500 条已完成请求（引擎启动至今），与卡片何时打开无关；当前瞬时值也计入。' }, range),
             ]);
 
             const cardShell = (blocks) => h('div', {
@@ -405,10 +405,10 @@ window.__ModuleLoader__.load({
                 const generating = state === 'generating';
                 const reading = state === 'reading';
                 const decodeNow = generating ? data.tok_s : run.decode_tok_s ?? last?.decode_tok_s ?? null;
-                const decodeSub = generating ? 'Decode now' : reading ? 'Decode last request' : 'Decode · run average';
+                const decodeSub = generating ? 'Decode · 当前' : reading ? 'Decode · 上一次' : 'Decode · 本轮均值';
                 const prefillNow = reading || generating ? data.prefill_tok_s : null;
                 const prefillValue = prefillNow ?? run.prefill_tok_s ?? last?.prefill_tok_s ?? null;
-                const prefillSub = prefillNow !== null && prefillNow !== undefined ? 'Prefill this request' : 'Prefill · run average';
+                const prefillSub = prefillNow !== null && prefillNow !== undefined ? 'Prefill · 本请求' : 'Prefill · 本轮均值';
                 const blocks = [head];
                 if (state === 'idle')
                     blocks.push(h('div', { key: 'i', className: 'radar-note' }, '服务就绪，等待请求。'));
