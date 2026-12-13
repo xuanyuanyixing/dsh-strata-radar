@@ -45,6 +45,8 @@ window.__ModuleLoader__.load({
 .radar-chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:var(--radar-gray-text)}
 .radar-model-line{margin:0 0 8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .radar-port{font-size:12px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
+.radar-close{margin-left:6px;background:transparent;border:none;color:var(--radar-text3);cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.radar-close:hover{color:var(--radar-text)}
 .radar-speeds{display:flex;justify-content:space-between;gap:12px;margin:6px 0 2px}
 .radar-speed-col{display:flex;flex-direction:column;gap:5px;min-width:0}
 .radar-speed-right{text-align:right}
@@ -150,6 +152,8 @@ window.__ModuleLoader__.load({
             const suppressClick = useRef(false);
             const cardRef = useRef(null);
             const pillRef = useRef(null);
+            const suppressHover = useRef(false);
+            const pointerDownRef = useRef(false);
 
             useEffect(() => {
                 if (document.getElementById(STYLE_ID))
@@ -226,13 +230,14 @@ window.__ModuleLoader__.load({
             };
 
             const enter = () => {
-                if (pinned)
+                if (pinned || suppressHover.current)
                     return;
                 clearTimeout(hideTimer.current);
                 showTimer.current = setTimeout(() => setHovered(true), HOVER_IN_MS);
             };
             const leave = () => {
                 clearTimeout(showTimer.current);
+                suppressHover.current = false;
                 if (pinned)
                     return;
                 hideTimer.current = setTimeout(() => setHovered(false), HOVER_OUT_MS);
@@ -287,6 +292,12 @@ window.__ModuleLoader__.load({
                 try { localStorage.removeItem(dragKey); } catch { /* storage can be unavailable */ }
             };
             const togglePin = () => setPinned((value) => !value);
+            /** Close the card entirely: unpin, hide, and suppress reopening until the mouse leaves the pill. */
+            const dismiss = () => {
+                setPinned(false);
+                setHovered(false);
+                suppressHover.current = true;
+            };
             const onKey = (event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -380,6 +391,14 @@ window.__ModuleLoader__.load({
                 }, [
                     h('span', { key: 'c', className: `radar-chip ${meta.chip}` }, meta.word),
                     ...(data.serverUrl ? [h('span', { key: 'p', className: 'radar-port' }, `端口 ${shortUrl(data.serverUrl)} · 引擎 ${data.engine ?? '—'}`)] : []),
+                    h('button', {
+                        key: 'close',
+                        type: 'button',
+                        className: 'radar-close',
+                        'aria-label': '关闭速览',
+                        title: '关闭（或按 Esc）',
+                        onClick: (event) => { event.stopPropagation(); dismiss(); },
+                    }, '×'),
                 ]),
                 ...(data.model ? [h('div', { key: 'm', className: 'radar-model-line radar-copy', ...copyProps(data.model), title: data.model }, data.model)] : []),
             ]);
@@ -507,7 +526,8 @@ window.__ModuleLoader__.load({
                 'aria-label': `${pillText}（回车或空格钉住速览，整卡可拖动，双击复位，Esc 收起）`,
                 onMouseEnter: enter,
                 onMouseLeave: leave,
-                onFocus: () => { if (!pinned) setHovered(true); },
+                onFocus: () => { if (!pinned && !pointerDownRef.current) setHovered(true); },
+                onPointerDown: () => { pointerDownRef.current = true; },
                 onBlur: (event) => {
                     if (pinned)
                         return;
@@ -516,7 +536,7 @@ window.__ModuleLoader__.load({
                         return;
                     setHovered(false);
                 },
-                onClick: togglePin,
+                onClick: () => { pointerDownRef.current = false; if (open) dismiss(); else togglePin(); },
                 onKeyDown: onKey,
             }, children);
         }
