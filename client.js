@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
 
         /** Scoped styles, injected once. Surfaces follow DSH theme variables; the state and channel colors are local light-dark() pairs. */
         const CSS = `
-.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-red:light-dark(#b91c1c,#f87171);--radar-red-text:light-dark(#b91c1c,#fca5a5);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
+.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
 .radar-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--radar-surface);border:1px solid var(--radar-border);color:var(--radar-text);cursor:pointer;user-select:none}
 .radar-pill:hover{border-color:var(--dsw-alias-border-l3,#6e6e73)}
 .radar-pill:focus-visible{outline:2px solid var(--dsw-focus-ring-color,#7aa2f7);outline-offset:2px}
@@ -47,15 +47,15 @@ window.__ModuleLoader__.load({
 .radar-port{font-size:12px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
 .radar-float-btn{margin-left:6px;background:transparent;border:none;color:var(--radar-text3);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
 .radar-float-btn:hover{color:var(--radar-text)}
-.radar-speeds{display:flex;justify-content:space-between;gap:12px;margin:6px 0 2px}
-.radar-speed-col{display:flex;flex-direction:column;gap:5px;min-width:0}
+.radar-speeds{display:flex;justify-content:space-between;gap:4px;margin:8px 0 0}
+.radar-speed-col{display:flex;flex-direction:column;gap:4px;min-width:0}
 .radar-speed-right{text-align:right}
 .radar-speed-value{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .radar-speed-value small{font-size:13px;font-weight:500;color:var(--radar-text3);margin-left:4px}
 .radar-speed-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
-.radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:-3px}
+.radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:0}
 .radar-dim .radar-speed-value{color:var(--radar-text2)}
-.radar-chart{width:100%;height:32px;display:block;margin:8px 0 2px}
+.radar-chart{width:100%;height:32px;display:block;margin:8px 0 4px}
 .radar-chart-dec{color:var(--radar-amber)}
 .radar-chart-pre{color:light-dark(#0ea5e9,#38bdf8)}
 .radar-chart-note{font-size:12px;color:var(--radar-text3)}
@@ -69,12 +69,10 @@ window.__ModuleLoader__.load({
 .radar-progress-fill{height:100%;border-radius:3px;background:var(--radar-sky);transition:width 300ms ease}
 .radar-sep{border-top:1px solid var(--radar-border);margin-top:10px;padding-top:8px}
 .radar-kv{display:flex;gap:8px;align-items:baseline;margin:4px 0}
-.radar-kv-label{color:var(--radar-text2);min-width:64px}
-.radar-kv-value{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .radar-sub{font-size:12px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
-.radar-exp-title{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
+.radar-exp-title{font-size:12px;color:var(--radar-text3);margin:2px 0 6px}
 .radar-exp-layer{display:flex;align-items:center;gap:8px;margin:2px 0}
-.radar-exp-name{font-size:12px;color:var(--radar-text2);min-width:34px;flex:none}
+.radar-exp-name{font-size:12px;color:var(--radar-text3);min-width:34px;flex:none}
 .radar-exp-track{width:64px;height:5px;border-radius:3px;background:var(--radar-track);overflow:hidden;flex:none}
 .radar-exp-fill{display:block;height:100%;border-radius:3px;background:var(--radar-sky)}
 .radar-exp-pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -90,12 +88,13 @@ window.__ModuleLoader__.load({
 .radar-mini-unit{font-size:12px;font-weight:500;color:var(--radar-text3);margin-left:3px}
 .radar-mini-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky)}
+.radar-mini-inner{display:flex;flex-direction:column;gap:2px}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
 .radar-copy{cursor:copy;border-radius:3px;padding:0 1px}
 .radar-flash{background:color-mix(in srgb,var(--radar-amber) 22%,transparent)}
-.radar-server-btn{font:inherit;font-size:11px;line-height:1.2;color:inherit;background:transparent;border:1px solid var(--radar-border);border-radius:4px;padding:0 5px;cursor:pointer;opacity:.85}
+.radar-server-btn{font:inherit;font-size:12px;line-height:1.2;color:inherit;background:transparent;border:1px solid var(--radar-border);border-radius:4px;padding:0 5px;cursor:pointer;opacity:.85}
 .radar-server-btn:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08));opacity:1}
 .radar-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @media (prefers-reduced-motion:reduce){.radar-breathe{animation:none}.radar-card{animation:none}.radar-progress-fill{transition:none}}
@@ -405,7 +404,7 @@ window.__ModuleLoader__.load({
                         onClick: (event) => {
                             event.stopPropagation();
                             // The desktop shell opens the window but drops the URL: open blank, then navigate.
-                            const win = window.open('', 'strata-radar-floating', 'width=560,height=460');
+                            const win = window.open('', 'strata-radar-floating', 'width=500,height=480');
                             if (win) {
                                 try { win.location.href = '/strata/radar/floating'; } catch { /* shell may guard */ }
                             }
@@ -444,7 +443,7 @@ window.__ModuleLoader__.load({
                     blocks.push(h('div', { key: 'i', className: 'radar-note' }, '服务就绪，等待请求。'));
                 if (reading && data.prompt_read !== null && data.prompt_total) {
                     blocks.push(h('div', { key: 'p', className: 'radar-progress' }, [
-                        h('div', { key: 't', className: 'radar-progress-title' }, `正在读提示词 ${fmtInt(data.prompt_read)} / ${fmtInt(data.prompt_total)} token（${fmtPct(data.prompt_read, data.prompt_total)}）`),
+                        h('div', { key: 't', className: 'radar-progress-title' }, `正在读提示词 ${fmtInt(data.prompt_read)} / ${fmtInt(data.prompt_total)} token`),
                         h('div', { key: 'k', className: 'radar-progress-track' }, h('div', {
                             className: 'radar-progress-fill',
                             style: { width: `${Math.min(100, Math.round((data.prompt_read / data.prompt_total) * 100))}%` },
@@ -509,13 +508,13 @@ window.__ModuleLoader__.load({
                 const valueSplit = (split) => split
                     ? h('div', { key: 'v', className: 'radar-mini-value' }, [split.num, h('span', { key: 'u', className: 'radar-mini-unit' }, split.unit)])
                     : h('div', { key: 'v', className: 'radar-mini-value' }, '—');
-                const pcieCard = h('div', { key: 'pc', className: 'radar-panel' }, [
+                const pcieCard = h('div', { key: 'pc', className: 'radar-panel radar-mini-inner' }, [
                     h('div', { key: 'l', className: 'radar-mini-label' }, 'PCIe'),
                     valueSplit(fmtSplit(pcie.rxMb)),
                     h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(pcie.gen) && !isNil(pcie.width) ? `链路 Gen${pcie.gen} x${pcie.width}` : '—'),
                     miniSpark(data.history?.pcie_rx),
                 ]);
-                const diskCard = h('div', { key: 'dk', className: 'radar-panel' }, [
+                const diskCard = h('div', { key: 'dk', className: 'radar-panel radar-mini-inner' }, [
                     h('div', { key: 'l', className: 'radar-mini-label' }, '磁盘读取'),
                     valueSplit(fmtSplit(disk.readMb)),
                     h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(disk.writeMb) ? `写入 ${fmtRate(disk.writeMb)}` : '—'),
