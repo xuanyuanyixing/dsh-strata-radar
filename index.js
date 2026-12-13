@@ -120,9 +120,10 @@ svg{width:100%;height:32px;display:block;margin:8px 0 2px}
 .colR{flex:1 1 44%;min-width:0;display:flex;flex-direction:column;gap:8px}
 .mini{border:1px solid light-dark(#d0d7de,#33363a);border-radius:8px;padding:6px 8px}
 .mini .ml{font-size:11px;opacity:.65}
-.mini .mv{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.mini .mv{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.mini .mu{font-size:12px;font-weight:500;opacity:.65;margin-left:3px}
 .mini .ms{font-size:11px;opacity:.65;font-variant-numeric:tabular-nums}
-.mini svg{width:100%;height:14px;display:block;margin-top:3px}
+.mini svg{width:100%;height:16px;display:block;margin-top:4px}
 .mempty{font-size:11px;opacity:.65;margin-top:3px}
 .foot{font-size:11px;opacity:.65;font-variant-numeric:tabular-nums}
 .empty{padding:6px 0;opacity:.7}
@@ -146,16 +147,18 @@ function mrg(range, live) {
     return { min: Math.min(range.min, live), max: Math.max(range.max, live) };
 }
 function fmtRate(mb) { if (mb == null) return null; return mb >= 1000 ? (mb / 1024).toFixed(2) + ' GB/s' : mb.toFixed(mb < 10 ? 1 : 0) + ' MB/s'; }
+function fmtRateNum(mb) { return mb >= 1000 ? { num: (mb / 1024).toFixed(2), unit: 'GB/s' } : { num: mb.toFixed(mb < 10 ? 1 : 0), unit: 'MB/s' }; }
 function miniSpark(values) {
     var a = (values || []).map(function (x) { return x == null ? 0 : x; });
-    if (a.length < 2) return '<div class="mempty">无曲线数据</div>';
+    var col = 'light-dark(#0369a1,#38bdf8)';
+    if (a.length < 2) return '<svg viewBox="0 0 100 16" preserveAspectRatio="none"><path d="M0,15 H100" fill="none" style="stroke:light-dark(#d4d4d8,#3f3f46)" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>';
     var top = Math.max(1, Math.max.apply(null, a));
-    var pts = a.map(function (x, i) { return [(i / (a.length - 1)) * 100, 12 - (x / top) * 10]; });
+    var pts = a.map(function (x, i) { return [(i / (a.length - 1)) * 100, 14 - (x / top) * 12]; });
     var line = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('');
-    return '<svg viewBox="0 0 100 14" preserveAspectRatio="none"><path d="' + line + 'L100,14L0,14Z" fill="#0284c7" opacity="0.12"/><path d="' + line + '" fill="none" stroke="#0284c7" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+    return '<svg viewBox="0 0 100 16" preserveAspectRatio="none"><path d="' + line + 'L100,16L0,16Z" style="fill:' + col + ';opacity:0.12"/><path d="' + line + '" fill="none" style="stroke:' + col + '" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 }
 function miniCard(label, value, sub, spark) {
-    return '<div class="mini"><div class="ml">' + label + '</div><div class="mv">' + value + '</div><div class="ms">' + sub + '</div>' + spark + '</div>';
+    return '<div class="mini"><div class="ml">' + label + '</div>' + value + '<div class="ms">' + sub + '</div>' + spark + '</div>';
 }
 function render(d) {
     if (!d) return;
@@ -165,7 +168,11 @@ function render(d) {
     }
     var st = d.state;
     var chip = st === 'generating' ? 'chip-gen' : st === 'reading' ? 'chip-read' : 'chip-idle';
-    var word = st === 'generating' ? '生成中' : st === 'reading' ? '读提示词' : '空闲';
+    var word = st === 'generating' ? '生成中' : st === 'reading' ? '读提示词' : st === 'unloaded' ? '已卸载' : '空闲';
+    if (st === 'unloaded') {
+        document.getElementById('c').innerHTML = '<div class="head"><span class="chip chip-idle">已卸载</span><span class="model">' + (d.model || '') + '</span><span class="port">' + (d.serverUrl ? String(d.serverUrl).replace(/^https?:\\/\\//, '') : '') + '</span></div><div class="empty">模型已卸载——权重与专家已释放，下一次请求会自动重新加载。</div>';
+        return;
+    }
     var g = spark(d.history && d.history.tok_s);
     var p = spark(d.history && d.history.prefill_tok_s);
     var run = d.run || {};
@@ -191,15 +198,15 @@ function render(d) {
         + '<span class="sub">' + (st === 'reading' || st === 'generating' ? 'Prefill · 本请求' : 'Prefill · 本轮均值') + '</span>'
         + '<span class="range">' + (rp && rp.min != null ? '最低 ' + Math.round(rp.min) + ' · 最高 ' + Math.round(rp.max) : '') + '</span></div></div>'
         + '<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-label="速度曲线">'
-        + '<path d="' + g.area + '" fill="#f59e0b" opacity="0.12"/><path d="' + g.line + '" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        + '<g style="color:light-dark(#b45309,#f59e0b)"><path d="' + g.area + '" fill="currentColor" opacity="0.12"/><path d="' + g.line + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g>'
         + '<g style="color:light-dark(#0ea5e9,#38bdf8)"><path d="' + p.area + '" fill="currentColor" opacity="0.12"/><path d="' + p.line + '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></g></svg>'
-        + '<div class="note" style="display:flex;align-items:center;flex-wrap:wrap;row-gap:2px"><span style="color:#f59e0b;display:inline-flex;align-items:center"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><path d="M1 3 H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> Decode'
+        + '<div class="note" style="display:flex;align-items:center;flex-wrap:wrap;row-gap:2px"><span style="color:light-dark(#b45309,#f59e0b);display:inline-flex;align-items:center"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><path d="M1 3 H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> Decode'
         + ' · '
         + '<span style="color:light-dark(#0ea5e9,#38bdf8);display:inline-flex;align-items:center"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><path d="M1 3 H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> Prefill'
         + ' · 最近 60 秒 · 缺值画零线</div>'
         + '<div class="sep cols"><div class="colL"><div class="ml">专家存放</div><div class="ms">显存 ' + pct + ' · ' + fmt(ex.resident) + ' / ' + fmt(ex.total) + ' · ' + (ex.cache_mib != null ? (ex.cache_mib / 1024).toFixed(1) + ' GB' : '—') + '</div><div class="ms">内存 ' + (d.arena_mib != null ? (d.arena_mib / 1024).toFixed(1) + ' GB' : '—') + ' · 专家工作副本</div><div class="ms">SSD ' + ssd + '</div></div>'
-        + '<div class="colR">' + miniCard('PCIe', pcie.gen != null && pcie.width != null ? 'Gen' + pcie.gen + ' x' + pcie.width : '—', pcie.rxMb != null ? '到 GPU ' + fmtRate(pcie.rxMb) : '无读数', miniSpark(d.history && d.history.pcie_rx)) + miniCard('磁盘读取', disk.readMb != null ? fmtRate(disk.readMb) : '—', disk.writeMb != null ? '写入 ' + fmtRate(disk.writeMb) : '写入无读数', miniSpark(d.history && d.history.disk_read)) + '</div></div>'
-        + '<div class="foot">上一次请求 ' + (last ? last.duration_s.toFixed(1) + ' 秒 · 输出 ' + fmt(last.output_tokens) + ' token · 首字 ' + (last.first_engine_token_s != null ? last.first_engine_token_s.toFixed(1) + ' 秒' : '—') : '—') + ' · 排队 ' + (d.queued == null ? '—' : d.queued) + '</div>';
+        + '<div class="colR">' + miniCard('PCIe', pcie.rxMb != null ? '<span class="mv">' + fmtRateNum(pcie.rxMb).num + '<span class="mu">' + fmtRateNum(pcie.rxMb).unit + '</span></span>' : '<span class="mv">—</span>', pcie.gen != null && pcie.width != null ? '链路 Gen' + pcie.gen + ' x' + pcie.width : '—', miniSpark(d.history && d.history.pcie_rx)) + miniCard('磁盘读取', disk.readMb != null ? '<span class="mv">' + fmtRateNum(disk.readMb).num + '<span class="mu">' + fmtRateNum(disk.readMb).unit + '</span></span>' : '<span class="mv">—</span>', disk.writeMb != null ? '写入 ' + fmtRate(disk.writeMb) : '—', miniSpark(d.history && d.history.disk_read)) + '</div></div>'
+        + '<div class="foot">上一次请求 ' + (last ? last.duration_s.toFixed(1) + ' 秒 · 输出 ' + fmt(last.output_tokens) + ' token · 首字 ' + (last.first_token_s != null ? last.first_token_s.toFixed(1) + ' 秒' : '—') : '—') + ' · 排队 ' + (d.queued == null ? '—' : d.queued) + '</div>';
 }
 function tick() {
     fetch('/strata/radar', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(render).catch(function (e) {

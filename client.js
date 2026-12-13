@@ -56,11 +56,11 @@ window.__ModuleLoader__.load({
 .radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:-3px}
 .radar-dim .radar-speed-value{color:var(--radar-text2)}
 .radar-chart{width:100%;height:32px;display:block;margin:8px 0 2px}
-.radar-chart-dec{color:#f59e0b}
+.radar-chart-dec{color:var(--radar-amber)}
 .radar-chart-pre{color:light-dark(#0ea5e9,#38bdf8)}
 .radar-chart-note{font-size:12px;color:var(--radar-text3)}
 .radar-note-flex{display:flex;align-items:center;flex-wrap:wrap;row-gap:2px}
-.radar-note-dec{color:#f59e0b;display:inline-flex;align-items:center}
+.radar-note-dec{color:var(--radar-amber);display:inline-flex;align-items:center}
 .radar-note-pre{color:light-dark(#0ea5e9,#38bdf8);display:inline-flex;align-items:center}
 .radar-note-flex svg{vertical-align:middle}
 .radar-progress{margin:8px 0}
@@ -81,15 +81,15 @@ window.__ModuleLoader__.load({
 .radar-exp-nums{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:2px 0 2px 42px}
 .radar-exp-flow-main{color:var(--radar-sky)}
-.radar-cols{display:flex;gap:12px;align-items:flex-start}
-.radar-col-left{flex:1 1 56%;min-width:0}
-.radar-col-right{flex:1 1 44%;min-width:0;display:flex;flex-direction:column;gap:8px}
-.radar-mini{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:light-dark(#fafafa,#1e2023)}
-.radar-mini-label{font-size:11px;color:var(--radar-text3)}
-.radar-mini-value{font-size:18px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
-.radar-mini-sub{font-size:11px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
-.radar-mini-chart{width:100%;height:14px;display:block;margin-top:4px;color:var(--radar-sky)}
-.radar-mini-empty{font-size:11px;color:var(--radar-text3);margin-top:4px}
+.radar-cols{display:grid;grid-template-columns:56fr 44fr;gap:12px;align-items:start}
+.radar-col-left{min-width:0}
+.radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
+.radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
+.radar-mini-label{font-size:12px;color:var(--radar-text3)}
+.radar-mini-value{font-size:16px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums}
+.radar-mini-unit{font-size:12px;font-weight:500;color:var(--radar-text3);margin-left:3px}
+.radar-mini-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky)}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
@@ -492,32 +492,37 @@ window.__ModuleLoader__.load({
                 const miniSpark = (values) => {
                     const a = (values || []).map((x) => (isNil(x) ? 0 : x));
                     if (a.length < 2)
-                        return null;
+                        return h('svg', { viewBox: '0 0 100 16', preserveAspectRatio: 'none', className: 'radar-mini-chart', 'aria-hidden': 'true' },
+                            h('path', { d: 'M0,15 H100', fill: 'none', stroke: 'var(--radar-track)', strokeWidth: 1, vectorEffect: 'non-scaling-stroke' }));
                     const top = Math.max(1, ...a);
-                    const pts = a.map((x, i) => [(i / (a.length - 1)) * 100, 12 - (x / top) * 10]);
+                    const pts = a.map((x, i) => [(i / (a.length - 1)) * 100, 14 - (x / top) * 12]);
                     const line = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('');
-                    return h('svg', { viewBox: '0 0 100 14', preserveAspectRatio: 'none', className: 'radar-mini-chart', 'aria-hidden': 'true' }, [
-                        h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: `${line}L100,14L0,14Z` }),
+                    return h('svg', { viewBox: '0 0 100 16', preserveAspectRatio: 'none', className: 'radar-mini-chart', 'aria-hidden': 'true' }, [
+                        h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: `${line}L100,16L0,16Z` }),
                         h('path', { key: 'l', ...stroke, d: line }),
                     ]);
                 };
                 const fmtRate = (mb) => isNil(mb) ? null : mb >= 1000 ? `${(mb / 1024).toFixed(2)} GB/s` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB/s`;
                 const pcie = data.pcie ?? {};
                 const disk = data.disk ?? {};
-                const pcieCard = h('div', { key: 'pc', className: 'radar-mini' }, [
+                const fmtSplit = (mb) => isNil(mb) ? null : mb >= 1000 ? { num: (mb / 1024).toFixed(2), unit: 'GB/s' } : { num: mb.toFixed(mb < 10 ? 1 : 0), unit: 'MB/s' };
+                const valueSplit = (split) => split
+                    ? h('div', { key: 'v', className: 'radar-mini-value' }, [split.num, h('span', { key: 'u', className: 'radar-mini-unit' }, split.unit)])
+                    : h('div', { key: 'v', className: 'radar-mini-value' }, '—');
+                const pcieCard = h('div', { key: 'pc', className: 'radar-panel' }, [
                     h('div', { key: 'l', className: 'radar-mini-label' }, 'PCIe'),
-                    h('div', { key: 'v', className: 'radar-mini-value' }, !isNil(pcie.gen) && !isNil(pcie.width) ? `Gen${pcie.gen} x${pcie.width}` : '—'),
-                    h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(pcie.rxMb) ? `到 GPU ${fmtRate(pcie.rxMb)}` : '无读数'),
-                    miniSpark(data.history?.pcie_rx) ?? h('div', { key: 'n', className: 'radar-mini-empty' }, '无曲线数据'),
+                    valueSplit(fmtSplit(pcie.rxMb)),
+                    h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(pcie.gen) && !isNil(pcie.width) ? `链路 Gen${pcie.gen} x${pcie.width}` : '—'),
+                    miniSpark(data.history?.pcie_rx),
                 ]);
-                const diskCard = h('div', { key: 'dk', className: 'radar-mini' }, [
+                const diskCard = h('div', { key: 'dk', className: 'radar-panel' }, [
                     h('div', { key: 'l', className: 'radar-mini-label' }, '磁盘读取'),
-                    h('div', { key: 'v', className: 'radar-mini-value' }, !isNil(disk.readMb) ? fmtRate(disk.readMb) : '—'),
-                    h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(disk.writeMb) ? `写入 ${fmtRate(disk.writeMb)}` : '写入无读数'),
-                    miniSpark(data.history?.disk_read) ?? h('div', { key: 'n', className: 'radar-mini-empty' }, '无曲线数据'),
+                    valueSplit(fmtSplit(disk.readMb)),
+                    h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(disk.writeMb) ? `写入 ${fmtRate(disk.writeMb)}` : '—'),
+                    miniSpark(data.history?.disk_read),
                 ]);
                 blocks.push(h('div', { key: 'x', className: 'radar-sep radar-cols' }, [
-                    h('div', { key: 'el', className: 'radar-col-left' }, [
+                    h('div', { key: 'el', className: 'radar-col-left radar-panel' }, [
                     h('div', { key: 't', className: 'radar-exp-title' }, '专家存放'),
                     h('div', { key: 'vram', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, '显存'),
