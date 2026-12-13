@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
 .radar-dot-hollow{background:transparent!important;border:1.5px solid var(--radar-gray)}
 .radar-breathe{animation:radar-breathe 2.4s ease-in-out infinite}
 @keyframes radar-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:text;-webkit-user-select:text;animation:radar-in 120ms ease-out}
+.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;animation:radar-in 120ms ease-out}
 .radar-card-open{pointer-events:auto}
 @keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 .radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;cursor:grab}
@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
 
         const pinKey = (sessionId) => sessionId ? `dsh-strata-radar.pin.${sessionId}` : 'dsh-strata-radar.pin';
         const serverKey = (sessionId) => sessionId ? `dsh-strata-radar.server.${sessionId}` : 'dsh-strata-radar.server';
-        const dragKey = (sessionId) => sessionId ? `dsh-strata-radar.drag.${sessionId}` : 'dsh-strata-radar.drag';
+        const dragKey = 'dsh-strata-radar.drag';
 
         /** The five display states; the host's `offline` answers as 未检测到 like `undetected`. */
         const STATE = {
@@ -128,7 +128,7 @@ window.__ModuleLoader__.load({
             const [flash, setFlash] = useState(false);
             const [drag, setDrag] = useState(() => {
                 try {
-                    const raw = localStorage.getItem(dragKey(sessionId));
+                    const raw = localStorage.getItem(dragKey);
                     const value = raw === null ? null : JSON.parse(raw);
                     return value && typeof value.dx === 'number' && typeof value.dy === 'number' ? value : null;
                 } catch { return null; }
@@ -136,6 +136,7 @@ window.__ModuleLoader__.load({
             const showTimer = useRef(null);
             const hideTimer = useRef(null);
             const announceRef = useRef(null);
+            const [grabbing, setGrabbing] = useState(false);
             const dragRef = useRef(null);
             const suppressClick = useRef(false);
             const cardRef = useRef(null);
@@ -212,6 +213,7 @@ window.__ModuleLoader__.load({
             const cardEnter = () => { clearTimeout(hideTimer.current); };
             /** Dragging the card header moves it; the offset is clamped into the viewport. */
             const startDrag = (event) => {
+                setGrabbing(true);
                 const card = cardRef.current;
                 if (!card)
                     return;
@@ -240,6 +242,7 @@ window.__ModuleLoader__.load({
                 setDrag(d.last);
             };
             const endDrag = (event) => {
+                setGrabbing(false);
                 const d = dragRef.current;
                 dragRef.current = null;
                 if (!d)
@@ -248,12 +251,12 @@ window.__ModuleLoader__.load({
                 setTimeout(() => { suppressClick.current = false; }, 0);
                 try {
                     if (d.last)
-                        localStorage.setItem(dragKey(sessionId), JSON.stringify(d.last));
+                        localStorage.setItem(dragKey, JSON.stringify(d.last));
                 } catch { /* session-local only */ }
             };
             const resetDrag = () => {
                 setDrag(null);
-                try { localStorage.removeItem(dragKey(sessionId)); } catch { /* session-local only */ }
+                try { localStorage.removeItem(dragKey); } catch { /* storage can be unavailable */ }
             };
             const togglePin = () => setPinned((value) => !value);
             const onKey = (event) => {
@@ -317,21 +320,24 @@ window.__ModuleLoader__.load({
                 className: 'radar-card' + (pinned ? ' radar-card-open' : ''),
                 role: 'group',
                 'aria-label': 'Strata 速览',
-                style: drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : undefined,
+                title: '按住拖动移动卡片 · 双击复位',
+                style: {
+                    ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}),
+                    ...(pinned ? { cursor: grabbing ? 'grabbing' : 'grab' } : {}),
+                },
                 onMouseEnter: cardEnter,
                 onClick: (event) => event.stopPropagation(),
+                onPointerDown: startDrag,
+                onPointerMove: moveDrag,
+                onPointerUp: endDrag,
+                onPointerCancel: endDrag,
+                onDoubleClick: resetDrag,
             }, blocks);
 
             const head = h('div', {}, [
                 h('div', {
                     key: 'h',
                     className: 'radar-head',
-                    title: '按住拖动移动卡片 · 双击复位',
-                    onPointerDown: startDrag,
-                    onPointerMove: moveDrag,
-                    onPointerUp: endDrag,
-                    onPointerCancel: endDrag,
-                    onDoubleClick: resetDrag,
                 }, [
                     h('span', { key: 'c', className: `radar-chip ${meta.chip}` }, meta.word),
                     ...(data.serverUrl ? [h('span', { key: 'p', className: 'radar-port' }, `端口 ${shortUrl(data.serverUrl)} · 引擎 ${data.engine ?? '—'}`)] : []),
