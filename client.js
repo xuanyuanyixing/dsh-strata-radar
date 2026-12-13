@@ -56,12 +56,12 @@ window.__ModuleLoader__.load({
 .radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:-3px}
 .radar-dim .radar-speed-value{color:var(--radar-text2)}
 .radar-chart{width:100%;height:32px;display:block;margin:8px 0 2px}
-.radar-chart-dec{color:light-dark(#d97706,#f59e0b)}
-.radar-chart-pre{color:light-dark(#0284c7,#38bdf8)}
+.radar-chart-dec{color:#f59e0b}
+.radar-chart-pre{color:light-dark(#0ea5e9,#38bdf8)}
 .radar-chart-note{font-size:12px;color:var(--radar-text3)}
 .radar-note-flex{display:flex;align-items:center;flex-wrap:wrap;row-gap:2px}
-.radar-note-dec{color:light-dark(#d97706,#f59e0b);display:inline-flex;align-items:center}
-.radar-note-pre{color:light-dark(#0284c7,#38bdf8);display:inline-flex;align-items:center}
+.radar-note-dec{color:#f59e0b;display:inline-flex;align-items:center}
+.radar-note-pre{color:light-dark(#0ea5e9,#38bdf8);display:inline-flex;align-items:center}
 .radar-note-flex svg{vertical-align:middle}
 .radar-progress{margin:8px 0}
 .radar-progress-title{font-size:12px;color:var(--radar-text2);margin-bottom:4px;font-variant-numeric:tabular-nums}
