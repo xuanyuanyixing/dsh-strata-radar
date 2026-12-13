@@ -115,6 +115,15 @@ svg{width:100%;height:32px;display:block;margin:8px 0 2px}
 .note{font-size:11px;opacity:.65}
 .sep{border-top:1px solid light-dark(#e5e7eb,#33363a);margin-top:8px;padding-top:6px}
 .exp{font-size:12px;font-variant-numeric:tabular-nums}
+.cols{display:flex;gap:10px;align-items:flex-start}
+.colL{flex:1 1 56%;min-width:0}
+.colR{flex:1 1 44%;min-width:0;display:flex;flex-direction:column;gap:8px}
+.mini{border:1px solid light-dark(#d0d7de,#33363a);border-radius:8px;padding:6px 8px}
+.mini .ml{font-size:11px;opacity:.65}
+.mini .mv{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.mini .ms{font-size:11px;opacity:.65;font-variant-numeric:tabular-nums}
+.mini svg{width:100%;height:14px;display:block;margin-top:3px}
+.mempty{font-size:11px;opacity:.65;margin-top:3px}
 .foot{font-size:11px;opacity:.65;font-variant-numeric:tabular-nums}
 .empty{padding:6px 0;opacity:.7}
 </style>
@@ -136,6 +145,18 @@ function mrg(range, live) {
     if (!range || range.min == null) return { min: live, max: live };
     return { min: Math.min(range.min, live), max: Math.max(range.max, live) };
 }
+function fmtRate(mb) { if (mb == null) return null; return mb >= 1000 ? (mb / 1024).toFixed(2) + ' GB/s' : mb.toFixed(mb < 10 ? 1 : 0) + ' MB/s'; }
+function miniSpark(values) {
+    var a = (values || []).map(function (x) { return x == null ? 0 : x; });
+    if (a.length < 2) return '<div class="mempty">无曲线数据</div>';
+    var top = Math.max(1, Math.max.apply(null, a));
+    var pts = a.map(function (x, i) { return [(i / (a.length - 1)) * 100, 12 - (x / top) * 10]; });
+    var line = pts.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('');
+    return '<svg viewBox="0 0 100 14" preserveAspectRatio="none"><path d="' + line + 'L100,14L0,14Z" fill="#0284c7" opacity="0.12"/><path d="' + line + '" fill="none" stroke="#0284c7" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+}
+function miniCard(label, value, sub, spark) {
+    return '<div class="mini"><div class="ml">' + label + '</div><div class="mv">' + value + '</div><div class="ms">' + sub + '</div>' + spark + '</div>';
+}
 function render(d) {
     if (!d) return;
     if (d.state === 'undetected') {
@@ -148,6 +169,8 @@ function render(d) {
     var g = spark(d.history && d.history.tok_s);
     var p = spark(d.history && d.history.prefill_tok_s);
     var run = d.run || {};
+    var pcie = d.pcie || {};
+    var disk = d.disk || {};
     var rd = mrg(d.speed_range && d.speed_range.decode, d.tok_s);
     var rp = mrg(d.speed_range && d.speed_range.prefill, run.prefill_tok_s);
     var last = d.last_request || null;
@@ -174,7 +197,8 @@ function render(d) {
         + ' · '
         + '<span style="color:light-dark(#0ea5e9,#38bdf8);display:inline-flex;align-items:center"><svg width="18" height="6" viewBox="0 0 18 6" aria-hidden="true"><path d="M1 3 H17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span> Prefill'
         + ' · 最近 60 秒 · 缺值画零线</div>'
-        + '<div class="sep exp">专家存放：显存 ' + pct + ' · ' + fmt(ex.resident) + ' / ' + fmt(ex.total) + ' · ' + (ex.cache_mib != null ? (ex.cache_mib / 1024).toFixed(1) + ' GB' : '—') + ' · 内存 ' + (d.arena_mib != null ? (d.arena_mib / 1024).toFixed(1) + ' GB' : '—') + ' · SSD ' + ssd + '</div>'
+        + '<div class="sep cols"><div class="colL"><div class="ml">专家存放</div><div class="ms">显存 ' + pct + ' · ' + fmt(ex.resident) + ' / ' + fmt(ex.total) + ' · ' + (ex.cache_mib != null ? (ex.cache_mib / 1024).toFixed(1) + ' GB' : '—') + '</div><div class="ms">内存 ' + (d.arena_mib != null ? (d.arena_mib / 1024).toFixed(1) + ' GB' : '—') + ' · 专家工作副本</div><div class="ms">SSD ' + ssd + '</div></div>'
+        + '<div class="colR">' + miniCard('PCIe', pcie.gen != null && pcie.width != null ? 'Gen' + pcie.gen + ' x' + pcie.width : '—', pcie.rxMb != null ? '到 GPU ' + fmtRate(pcie.rxMb) : '无读数', miniSpark(d.history && d.history.pcie_rx)) + miniCard('磁盘读取', disk.readMb != null ? fmtRate(disk.readMb) : '—', disk.writeMb != null ? '写入 ' + fmtRate(disk.writeMb) : '写入无读数', miniSpark(d.history && d.history.disk_read)) + '</div></div>'
         + '<div class="foot">上一次请求 ' + (last ? last.duration_s.toFixed(1) + ' 秒 · 输出 ' + fmt(last.output_tokens) + ' token · 首字 ' + (last.first_engine_token_s != null ? last.first_engine_token_s.toFixed(1) + ' 秒' : '—') : '—') + ' · 排队 ' + (d.queued == null ? '—' : d.queued) + '</div>';
 }
 function tick() {

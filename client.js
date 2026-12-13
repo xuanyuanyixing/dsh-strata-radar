@@ -81,6 +81,15 @@ window.__ModuleLoader__.load({
 .radar-exp-nums{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:2px 0 2px 42px}
 .radar-exp-flow-main{color:var(--radar-sky)}
+.radar-cols{display:flex;gap:12px;align-items:flex-start}
+.radar-col-left{flex:1 1 56%;min-width:0}
+.radar-col-right{flex:1 1 44%;min-width:0;display:flex;flex-direction:column;gap:8px}
+.radar-mini{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:light-dark(#fafafa,#1e2023)}
+.radar-mini-label{font-size:11px;color:var(--radar-text3)}
+.radar-mini-value{font-size:18px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+.radar-mini-sub{font-size:11px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-mini-chart{width:100%;height:14px;display:block;margin-top:4px;color:var(--radar-sky)}
+.radar-mini-empty{font-size:11px;color:var(--radar-text3);margin-top:4px}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
@@ -480,7 +489,35 @@ window.__ModuleLoader__.load({
                         ' Prefill · 最近 60 秒 · 缺值画零线',
                     ]),
                 ]));
-                blocks.push(h('div', { key: 'x', className: 'radar-sep radar-experts' }, [
+                const miniSpark = (values) => {
+                    const a = (values || []).map((x) => (isNil(x) ? 0 : x));
+                    if (a.length < 2)
+                        return null;
+                    const top = Math.max(1, ...a);
+                    const pts = a.map((x, i) => [(i / (a.length - 1)) * 100, 12 - (x / top) * 10]);
+                    const line = pts.map((q, i) => `${i ? 'L' : 'M'}${q[0].toFixed(1)},${q[1].toFixed(1)}`).join('');
+                    return h('svg', { viewBox: '0 0 100 14', preserveAspectRatio: 'none', className: 'radar-mini-chart', 'aria-hidden': 'true' }, [
+                        h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: `${line}L100,14L0,14Z` }),
+                        h('path', { key: 'l', ...stroke, d: line }),
+                    ]);
+                };
+                const fmtRate = (mb) => isNil(mb) ? null : mb >= 1000 ? `${(mb / 1024).toFixed(2)} GB/s` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB/s`;
+                const pcie = data.pcie ?? {};
+                const disk = data.disk ?? {};
+                const pcieCard = h('div', { key: 'pc', className: 'radar-mini' }, [
+                    h('div', { key: 'l', className: 'radar-mini-label' }, 'PCIe'),
+                    h('div', { key: 'v', className: 'radar-mini-value' }, !isNil(pcie.gen) && !isNil(pcie.width) ? `Gen${pcie.gen} x${pcie.width}` : '—'),
+                    h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(pcie.rxMb) ? `到 GPU ${fmtRate(pcie.rxMb)}` : '无读数'),
+                    miniSpark(data.history?.pcie_rx) ?? h('div', { key: 'n', className: 'radar-mini-empty' }, '无曲线数据'),
+                ]);
+                const diskCard = h('div', { key: 'dk', className: 'radar-mini' }, [
+                    h('div', { key: 'l', className: 'radar-mini-label' }, '磁盘读取'),
+                    h('div', { key: 'v', className: 'radar-mini-value' }, !isNil(disk.readMb) ? fmtRate(disk.readMb) : '—'),
+                    h('div', { key: 's', className: 'radar-mini-sub' }, !isNil(disk.writeMb) ? `写入 ${fmtRate(disk.writeMb)}` : '写入无读数'),
+                    miniSpark(data.history?.disk_read) ?? h('div', { key: 'n', className: 'radar-mini-empty' }, '无曲线数据'),
+                ]);
+                blocks.push(h('div', { key: 'x', className: 'radar-sep radar-cols' }, [
+                    h('div', { key: 'el', className: 'radar-col-left' }, [
                     h('div', { key: 't', className: 'radar-exp-title' }, '专家存放'),
                     h('div', { key: 'vram', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, '显存'),
@@ -503,6 +540,8 @@ window.__ModuleLoader__.load({
                             ? `源文件 · 上次流入 ${fmtInt(last.file_blobs)} 块${!isNil(last.file_mb) ? ` / ${Math.round(last.file_mb)} MB` : ''}`
                             : '源文件 · 无补读'),
                     ]),
+                    ]),
+                    h('div', { key: 'er', className: 'radar-col-right' }, [pcieCard, diskCard]),
                 ]));
                 blocks.push(h('div', { key: 'f', className: 'radar-foot radar-sep' }, last
                     ? `上一次请求 ${fmtSec(last.duration_s)} · 输出 ${fmtInt(last.output_tokens)} token · 首字 ${isNil(last.first_token_s) ? '—' : `${last.first_token_s.toFixed(1)} 秒`} · 排队 ${data.queued ?? 0}`
