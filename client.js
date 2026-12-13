@@ -66,6 +66,15 @@ window.__ModuleLoader__.load({
 .radar-kv-label{color:var(--radar-text2);min-width:64px}
 .radar-kv-value{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 .radar-sub{font-size:12px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
+.radar-exp-title{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
+.radar-exp-layer{display:flex;align-items:center;gap:8px;margin:2px 0}
+.radar-exp-name{font-size:12px;color:var(--radar-text2);min-width:34px;flex:none}
+.radar-exp-track{width:64px;height:5px;border-radius:3px;background:var(--radar-track);overflow:hidden;flex:none}
+.radar-exp-fill{display:block;height:100%;border-radius:3px;background:var(--radar-sky)}
+.radar-exp-pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.radar-exp-nums{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:2px 0 2px 42px}
+.radar-exp-flow-main{color:var(--radar-sky)}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
@@ -401,16 +410,29 @@ window.__ModuleLoader__.load({
                     ]),
                     h('div', { key: 'n', className: 'radar-chart-note' }, '琥珀线＝生成 · 天蓝线＝读入 · 最近 60 秒 · 缺值画零线'),
                 ]));
-                blocks.push(h('div', { key: 'x', className: 'radar-sep' }, [
-                    h('div', { key: 'k', className: 'radar-kv' }, [
-                        h('span', { key: 'l', className: 'radar-kv-label' }, '专家加载'),
-                        h('span', {
-                            className: 'radar-kv-value' + (flash ? ' radar-flash' : '') + (!isNil(experts.resident) ? ' radar-copy' : ''),
-                            ...copyProps(experts.resident),
-                        }, `显存驻留 ${fmtInt(experts.resident)} / ${fmtInt(experts.total)} 个（${fmtPct(experts.resident, experts.total)}）`),
+                blocks.push(h('div', { key: 'x', className: 'radar-sep radar-experts' }, [
+                    h('div', { key: 't', className: 'radar-exp-title' }, '专家存放'),
+                    h('div', { key: 'vram', className: 'radar-exp-layer' }, [
+                        h('span', { key: 'n', className: 'radar-exp-name' }, '显存'),
+                        h('span', { key: 'bar', className: 'radar-exp-track' }, h('span', {
+                            className: 'radar-exp-fill',
+                            style: { width: `${!isNil(experts.resident) && experts.total ? Math.min(100, Math.round((experts.resident / experts.total) * 100)) : 0}%` },
+                        })),
+                        h('span', { key: 'p', className: 'radar-exp-pct' }, fmtPct(experts.resident, experts.total)),
+                        h('span', { key: 'c', className: 'radar-exp-nums' }, `${fmtInt(experts.resident)} / ${fmtInt(experts.total)} · ${fmtGiB(experts.cache_mib)}`),
                     ]),
-                    h('div', { key: 's1', className: 'radar-sub' }, `显存里的专家缓存 ${fmtGiB(experts.cache_mib)} · 内存里的专家占 ${fmtGiB(data.arena_mib)} · 上一次请求从 SSD 补读了 ${fmtInt(last?.file_blobs)} 块专家数据${!isNil(last?.file_mb) ? `，共 ${Math.round(last.file_mb)} MB` : ''}`),
-                    h('div', { key: 's2', className: 'radar-sub' }, '其余专家不常驻显存，按需流入。'),
+                    h('div', { key: 'a1', className: 'radar-exp-flow radar-exp-flow-main' }, '↕ 自适应交换 · 热进冷出（显存回填主通道）'),
+                    h('div', { key: 'ram', className: 'radar-exp-layer' }, [
+                        h('span', { key: 'n', className: 'radar-exp-name' }, '内存'),
+                        h('span', { key: 'c', className: 'radar-exp-nums' }, `${fmtGiB(data.arena_mib)} · 专家工作副本`),
+                    ]),
+                    h('div', { key: 'a2', className: 'radar-exp-flow' }, '▲ 按需补读 · SSD ▸ 内存 ▸ 显存'),
+                    h('div', { key: 'ssd', className: 'radar-exp-layer' }, [
+                        h('span', { key: 'n', className: 'radar-exp-name' }, 'SSD'),
+                        h('span', { key: 'c', className: 'radar-exp-nums' }, !isNil(last?.file_blobs) && last.file_blobs > 0
+                            ? `源文件 · 上次流入 ${fmtInt(last.file_blobs)} 块${!isNil(last.file_mb) ? ` / ${Math.round(last.file_mb)} MB` : ''}`
+                            : '源文件 · 无补读'),
+                    ]),
                 ]));
                 blocks.push(h('div', { key: 'f', className: 'radar-foot radar-sep' }, last
                     ? `上一次请求 ${fmtSec(last.duration_s)} · 输出 ${fmtInt(last.output_tokens)} token · 首字 ${isNil(last.first_token_s) ? '—' : `${last.first_token_s.toFixed(1)} 秒`} · 排队 ${data.queued ?? 0}`
