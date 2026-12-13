@@ -421,9 +421,18 @@ window.__ModuleLoader__.load({
                         })),
                     ]));
                 }
+                /** Fold the live instantaneous value into the min/max range so the line tracks what is on screen. */
+                const mergeLive = (range, live) => {
+                    if (isNil(live))
+                        return range;
+                    return {
+                        min: isNil(range?.min) ? live : Math.min(range.min, live),
+                        max: isNil(range?.max) ? live : Math.max(range.max, live),
+                    };
+                };
                 blocks.push(h('div', { key: 's', className: 'radar-speeds' }, [
-                    speedCol({ value: fmtSpeed(decodeNow), copyValue: decodeNow, sub: decodeSub, range: rangeLine(data.speed_range?.decode), dim: reading, right: false }),
-                    speedCol({ value: isNil(prefillValue) ? '—' : fmtInt(prefillValue), copyValue: prefillValue, sub: prefillSub, range: rangeLine(data.speed_range?.prefill), dim: false, right: true }),
+                    speedCol({ value: fmtSpeed(decodeNow), copyValue: decodeNow, sub: decodeSub, range: rangeLine(mergeLive(data.speed_range?.decode, decodeNow)), dim: reading, right: false }),
+                    speedCol({ value: isNil(prefillValue) ? '—' : fmtInt(prefillValue), copyValue: prefillValue, sub: prefillSub, range: rangeLine(mergeLive(data.speed_range?.prefill, prefillValue)), dim: false, right: true }),
                 ]));
                 const gen = sparkPaths(data.history?.tok_s);
                 const pre = sparkPaths(data.history?.prefill_tok_s);

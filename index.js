@@ -83,6 +83,101 @@ function sameOrigin(request) {
  * (`offline`) from one where nothing was ever seen (`undetected`); neither
  * carries a model name, so a stale name never masquerades as live.
  */
+/**
+ * Standalone floating page. An OS-level window (Electron BrowserWindow, or a
+ * popup) can load this URL and show the card by itself: it polls the same
+ * /strata/radar route and renders a compact card, so the data stays live even
+ * when the DSH window is minimized.
+ */
+const FLOATING_HTML = `<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Strata 雷达 · 浮窗</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0;background:light-dark(#f5f5f7,#17181a);font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:light-dark(#1f2328,#e6e6e6)}
+.card{margin:10px;padding:12px 14px;border:1px solid light-dark(#d0d7de,#33363a);border-radius:10px;background:light-dark(#ffffff,#202225)}
+.head{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.chip{font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px}
+.chip-idle{background:light-dark(#dcfce7,rgba(34,197,94,.16));color:light-dark(#166534,#22c55e)}
+.chip-gen{background:light-dark(#fdf0d5,rgba(245,158,11,.16));color:light-dark(#92400e,#f59e0b)}
+.chip-read{background:light-dark(#e0f2fe,rgba(56,189,248,.16));color:light-dark(#075985,#38bdf8)}
+.model{font-weight:600}
+.port{margin-left:auto;font-size:11px;opacity:.65}
+.speeds{display:flex;justify-content:space-between;gap:12px}
+.col{display:flex;flex-direction:column;gap:2px;min-width:0}
+.num{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.num small{font-size:12px;font-weight:500;opacity:.6;margin-left:3px}
+.sub{font-size:11px;opacity:.65}
+.range{font-size:11px;opacity:.65;font-variant-numeric:tabular-nums}
+svg{width:100%;height:32px;display:block;margin:8px 0 2px}
+.note{font-size:11px;opacity:.65}
+.sep{border-top:1px solid light-dark(#e5e7eb,#33363a);margin-top:8px;padding-top:6px}
+.exp{font-size:12px;font-variant-numeric:tabular-nums}
+.foot{font-size:11px;opacity:.65;font-variant-numeric:tabular-nums}
+.empty{padding:6px 0;opacity:.7}
+</style>
+</head>
+<body>
+<div class="card" id="c"><div class="empty">加载中…</div></div>
+<script>
+var fmt = function (n) { return n == null ? '—' : Math.round(n).toLocaleString('en-US'); };
+function spark(v) {
+    var a = (v || []).map(function (x) { return x == null ? 0 : x; });
+    if (a.length < 2) return { line: '', area: '' };
+    var top = Math.max(1, Math.max.apply(null, a));
+    var p = a.map(function (x, i) { return [(i / (a.length - 1)) * 100, 30 - (x / top) * 26]; });
+    var line = p.map(function (q, i) { return (i ? 'L' : 'M') + q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join('');
+    return { line: line, area: line + 'L100,32L0,32Z' };
+}
+function render(d) {
+    if (!d) return;
+    if (d.state === 'undetected') {
+        document.getElementById('c').innerHTML = '<div class="empty">未检测到：' + ((d.probes || []).map(function (p) { return p.url + ' 无应答'; }).join(' · ') || '无配置端口') + '</div>';
+        return;
+    }
+    var st = d.state;
+    var chip = st === 'generating' ? 'chip-gen' : st === 'reading' ? 'chip-read' : 'chip-idle';
+    var word = st === 'generating' ? '生成中' : st === 'reading' ? '读提示词' : '空闲';
+    var g = spark(d.history && d.history.tok_s);
+    var p = spark(d.history && d.history.prefill_tok_s);
+    var run = d.run || {};
+    var last = d.last_request || null;
+    var ex = d.experts || {};
+    var pct = ex.resident != null && ex.total ? Math.round((ex.resident / ex.total) * 100) + '%' : '—';
+    var ssd = last && last.file_blobs > 0
+        ? '上次流入 ' + fmt(last.file_blobs) + ' 块' + (last.file_mb != null ? ' / ' + Math.round(last.file_mb) + ' MB' : '')
+        : '无补读';
+    document.getElementById('c').innerHTML =
+        '<div class="head"><span class="chip ' + chip + '">' + word + '</span>'
+        + '<span class="model">' + (d.model || '') + '</span>'
+        + '<span class="port">' + (d.serverUrl ? String(d.serverUrl).replace(/^https?:\\/\\//, '') : '') + (d.engine ? ' · 引擎 ' + d.engine : '') + '</span></div>'
+        + '<div class="speeds">'
+        + '<div class="col"><span class="num">' + (d.tok_s == null ? '—' : d.tok_s.toFixed(1)) + '<small>t/s</small></span>'
+        + '<span class="sub">' + (st === 'generating' ? 'Decode now' : 'Decode · run average') + '</span>'
+        + '<span class="range">' + (d.speed_range && d.speed_range.decode && d.speed_range.decode.min != null ? '最低 ' + Math.round(d.speed_range.decode.min) + ' · 最高 ' + Math.round(d.speed_range.decode.max) : '') + '</span></div>'
+        + '<div class="col" style="text-align:right"><span class="num">' + (run.prefill_tok_s == null ? '—' : fmt(run.prefill_tok_s)) + '<small>t/s</small></span>'
+        + '<span class="sub">' + (st === 'reading' || st === 'generating' ? 'Prefill this request' : 'Prefill · run average') + '</span>'
+        + '<span class="range">' + (d.speed_range && d.speed_range.prefill && d.speed_range.prefill.min != null ? '最低 ' + Math.round(d.speed_range.prefill.min) + ' · 最高 ' + Math.round(d.speed_range.prefill.max) : '') + '</span></div></div>'
+        + '<svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-label="速度曲线">'
+        + '<path d="' + g.area + '" fill="#f59e0b" opacity="0.12"/><path d="' + g.line + '" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'
+        + '<path d="' + p.area + '" fill="#38bdf8" opacity="0.12"/><path d="' + p.line + '" fill="none" stroke="#38bdf8" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>'
+        + '<div class="note">琥珀线＝Decode · 天蓝线＝Prefill · 最近 60 秒 · 缺值画零线</div>'
+        + '<div class="sep exp">专家存放：显存 ' + pct + ' · ' + fmt(ex.resident) + ' / ' + fmt(ex.total) + ' · ' + (ex.cache_mib != null ? (ex.cache_mib / 1024).toFixed(1) + ' GB' : '—') + ' · 内存 ' + (d.arena_mib != null ? (d.arena_mib / 1024).toFixed(1) + ' GB' : '—') + ' · SSD ' + ssd + '</div>'
+        + '<div class="foot">上一次请求 ' + (last ? last.duration_s.toFixed(1) + ' 秒 · 输出 ' + fmt(last.output_tokens) + ' token · 首字 ' + (last.first_engine_token_s != null ? last.first_engine_token_s.toFixed(1) + ' 秒' : '—') : '—') + ' · 排队 ' + (d.queued == null ? '—' : d.queued) + '</div>';
+}
+function tick() {
+    fetch('/strata/radar', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(render).catch(function (e) {
+        document.getElementById('c').innerHTML = '<div class="empty">路由不可用：' + e + '</div>';
+    });
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>`;
+
 export function apply(ctx, config) {
     const servers = resolveServers(config);
     const names = servers.map((server) => server.name);
@@ -160,4 +255,32 @@ export function apply(ctx, config) {
             }
         },
     }), 'strata-radar: /strata/radar');
+
+    /** Shell probe: can the host process reach Electron's window API (always-on-top windows)? */
+    ctx.effect(() => ctx.webServer.register({
+        kind: 'exact',
+        path: '/strata/radar/shell',
+        handler: async (request, response) => {
+            let electron = { err: 'unknown' };
+            try {
+                const mod = await import('electron');
+                const e = mod.default ?? mod;
+                electron = { browserWindow: typeof e.BrowserWindow === 'function', app: typeof e.app === 'object' };
+            }
+            catch (error) {
+                electron = { err: error instanceof Error ? error.message : String(error) };
+            }
+            sendJson(response, 200, { processType: process.type ?? null, pid: process.pid, electron });
+        },
+    }), 'strata-radar: /strata/radar/shell');
+
+    /** The standalone floating page, loadable by any OS-level window. */
+    ctx.effect(() => ctx.webServer.register({
+        kind: 'exact',
+        path: '/strata/radar/floating',
+        handler: async (request, response) => {
+            response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+            response.end(FLOATING_HTML);
+        },
+    }), 'strata-radar: /strata/radar/floating');
 }
