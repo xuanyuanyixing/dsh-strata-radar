@@ -24,7 +24,7 @@ window.__ModuleLoader__.load({
 
         /** Scoped styles, injected once. Surfaces follow DSH theme variables; the state and channel colors are local light-dark() pairs. */
         const CSS = `
-.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.3;white-space:nowrap;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-red:light-dark(#b91c1c,#f87171);--radar-red-text:light-dark(#b91c1c,#fca5a5);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
+.radar-root{position:relative;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;--radar-amber:light-dark(#b45309,#f59e0b);--radar-sky:light-dark(#0369a1,#38bdf8);--radar-green:light-dark(#0c8a60,#34d399);--radar-red:light-dark(#b91c1c,#f87171);--radar-red-text:light-dark(#b91c1c,#fca5a5);--radar-gray:light-dark(#6b7280,#a1a1aa);--radar-gray-text:light-dark(#4b5563,#c9c9d1);--radar-track:light-dark(#d4d4d8,#3f3f46);--radar-surface:var(--dsw-alias-bg-layer-2,#323234);--radar-card:var(--dsw-alias-bg-layer-1,#2c2c2e);--radar-border:var(--dsw-alias-border-l2,#3a3a3c);--radar-text:var(--dsw-alias-label-primary,#f9fafb);--radar-text2:var(--dsw-alias-label-secondary,#98989d);--radar-text3:var(--dsw-alias-label-tertiary,#a1a1aa)}
 .radar-pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:var(--radar-surface);border:1px solid var(--radar-border);color:var(--radar-text);cursor:pointer;user-select:none}
 .radar-pill:hover{border-color:var(--dsw-alias-border-l3,#6e6e73)}
 .radar-pill:focus-visible{outline:2px solid var(--dsw-focus-ring-color,#7aa2f7);outline-offset:2px}
@@ -33,15 +33,15 @@ window.__ModuleLoader__.load({
 .radar-dot-hollow{background:transparent!important;border:1.5px solid var(--radar-gray)}
 .radar-breathe{animation:radar-breathe 2.4s ease-in-out infinite}
 @keyframes radar-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;animation:radar-in 120ms ease-out}
+.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:none;animation:radar-in 120ms ease-out}
 .radar-card-open{pointer-events:auto}
 @keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 .radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;cursor:grab}
 .radar-head:active{cursor:grabbing}
 .radar-chip{font-size:12px;font-weight:600;padding:1px 8px;border-radius:999px;white-space:nowrap}
-.radar-chip-gen{background:light-dark(#fdf0d5,rgba(245,158,11,.16));color:var(--radar-amber)}
+.radar-chip-gen{background:light-dark(#fdf0d5,rgba(245,158,11,.16));color:light-dark(#92400e,#f59e0b)}
 .radar-chip-read{background:light-dark(#e0f2fe,rgba(56,189,248,.16));color:var(--radar-sky)}
-.radar-chip-idle{background:light-dark(#dcfce7,rgba(34,197,94,.16));color:var(--radar-green)}
+.radar-chip-idle{background:light-dark(#dcfce7,rgba(34,197,94,.16));color:light-dark(#166534,#22c55e)}
 .radar-chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:var(--radar-gray-text)}
 .radar-model-line{margin:0 0 8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .radar-port{font-size:12px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
@@ -149,6 +149,7 @@ window.__ModuleLoader__.load({
             const dragRef = useRef(null);
             const suppressClick = useRef(false);
             const cardRef = useRef(null);
+            const pillRef = useRef(null);
 
             useEffect(() => {
                 if (document.getElementById(STYLE_ID))
@@ -169,8 +170,22 @@ window.__ModuleLoader__.load({
             }, [pinned, sessionId]);
 
             useEffect(() => {
+                if (!pinned && !hovered)
+                    return undefined;
+                const onEsc = (event) => {
+                    if (event.key === 'Escape') {
+                        setHovered(false);
+                        setPinned(false);
+                    }
+                };
+                window.addEventListener('keydown', onEsc);
+                return () => window.removeEventListener('keydown', onEsc);
+            }, [pinned, hovered]);
+
+            useEffect(() => {
                 let stopped = false;
                 let inFlight = false;
+                let failures = 0;
                 const load = () => {
                     if (inFlight)
                         return;
@@ -180,8 +195,12 @@ window.__ModuleLoader__.load({
                         : '/strata/radar';
                     fetch(path, { cache: 'no-store' })
                         .then((response) => response.json())
-                        .then((payload) => { if (!stopped) setData(payload); })
-                        .catch(() => { if (!stopped) setData({ ok: false, state: 'undetected', servers: [], probes: [], server: null, serverUrl: null }); })
+                        .then((payload) => { failures = 0; if (!stopped) setData(payload); })
+                        .catch(() => {
+                            failures += 1;
+                            if (!stopped && failures >= 2)
+                                setData({ ok: false, state: 'undetected', servers: [], probes: [], server: null, serverUrl: null });
+                        })
                         .finally(() => { inFlight = false; });
                 };
                 load();
@@ -301,6 +320,8 @@ window.__ModuleLoader__.load({
             const state = data.state === 'offline' ? 'undetected' : (data.state ?? 'undetected');
             const meta = STATE[state] ?? STATE.undetected;
             const open = pinned || hovered;
+            const pillRect = pillRef.current ? pillRef.current.getBoundingClientRect() : null;
+            const flipRight = pillRect !== null && pillRect.left < 520;
             const probes = Array.isArray(data.probes) ? data.probes : [];
             const last = data.last_request ?? null;
             const experts = data.experts ?? {};
@@ -310,6 +331,14 @@ window.__ModuleLoader__.load({
                 ? {}
                 : {
                     title: '点击复制',
+                    tabIndex: 0,
+                    onKeyDown: (event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            copy(value);
+                        }
+                    },
                     onClick: (event) => { event.stopPropagation(); if (!suppressClick.current) copy(value); },
                 };
             const speedValue = (text, copyValue) => h('span', {
@@ -333,6 +362,7 @@ window.__ModuleLoader__.load({
                 style: {
                     ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}),
                     ...(pinned ? { cursor: grabbing ? 'grabbing' : 'grab' } : {}),
+                    ...(flipRight ? { left: '100%', right: 'auto', marginLeft: '8px' } : {}),
                 },
                 onMouseEnter: cardEnter,
                 onClick: (event) => event.stopPropagation(),
@@ -351,7 +381,7 @@ window.__ModuleLoader__.load({
                     h('span', { key: 'c', className: `radar-chip ${meta.chip}` }, meta.word),
                     ...(data.serverUrl ? [h('span', { key: 'p', className: 'radar-port' }, `端口 ${shortUrl(data.serverUrl)} · 引擎 ${data.engine ?? '—'}`)] : []),
                 ]),
-                ...(data.model ? [h('div', { key: 'm', className: 'radar-model-line', title: data.model }, data.model)] : []),
+                ...(data.model ? [h('div', { key: 'm', className: 'radar-model-line radar-copy', ...copyProps(data.model), title: data.model }, data.model)] : []),
             ]);
 
             let card = null;
@@ -468,13 +498,24 @@ window.__ModuleLoader__.load({
             children.push(h('span', { key: 'live', ref: announceRef, className: 'radar-sr', 'aria-live': 'polite' }));
 
             return h('span', {
+                ref: pillRef,
                 className: 'radar-root radar-pill' + (pinned ? ' radar-pinned' : ''),
                 style: { '--radar-pin': meta.dot },
                 'data-strata-radar': 'true',
                 tabIndex: 0,
-                'aria-label': `${pillText}（回车或空格钉住速览，卡片头部可拖动，双击复位，Esc 收起）`,
+                'aria-pressed': pinned,
+                'aria-label': `${pillText}（回车或空格钉住速览，整卡可拖动，双击复位，Esc 收起）`,
                 onMouseEnter: enter,
                 onMouseLeave: leave,
+                onFocus: () => { if (!pinned) setHovered(true); },
+                onBlur: (event) => {
+                    if (pinned)
+                        return;
+                    const next = event.relatedTarget;
+                    if (next && cardRef.current && cardRef.current.contains(next))
+                        return;
+                    setHovered(false);
+                },
                 onClick: togglePin,
                 onKeyDown: onKey,
             }, children);
