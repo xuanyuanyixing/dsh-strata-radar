@@ -7,7 +7,7 @@
  * one shared chart), the expert load and the last request. Numbers are
  * copyable while the card is pinned; Escape closes it.
  *
- * Design sources: C:\Users\40331\.dsh\plugins\dsh-strata-radar\docs\视觉设计规格.md
+ * Design sources: C:\Users\40331\.dsh\plugins\dsh-strata-radar\docs\视觉设计规格-v2.md (v3.5)
  * and the Strata official monitor (terminal/serve/web/app.js spark(), tokens.css).
  */
 window.__ModuleLoader__.load({
@@ -33,8 +33,7 @@ window.__ModuleLoader__.load({
 .radar-dot-hollow{background:transparent!important;border:1.5px solid var(--radar-gray)}
 .radar-breathe{animation:radar-breathe 2.4s ease-in-out infinite}
 @keyframes radar-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-.radar-card{position:fixed;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:none;animation:radar-in 120ms ease-out}
-.radar-card-open{pointer-events:auto}
+.radar-card{box-sizing:border-box;position:fixed;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:none;animation:radar-in 120ms ease-out}
 @keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 .radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;cursor:grab}
 .radar-head:active{cursor:grabbing}
@@ -110,7 +109,7 @@ window.__ModuleLoader__.load({
 .radar-tier-260 .radar-exp-nums{font-size:9px;margin:1px 0 3px}
 .radar-tier-260 .radar-exp-flow{font-size:9px;margin:2px 0}
 .radar-tier-260 .radar-col-right{gap:4px}
-.radar-tier-260 .radar-mini{padding:4px 5px;border-radius:5px;gap:1px}
+.radar-tier-260 .radar-mini-inner{gap:1px}
 .radar-tier-260 .radar-mini-label{font-size:9px}
 .radar-tier-260 .radar-mini-value{font-size:12px;font-weight:700}
 .radar-tier-260 .radar-mini-unit{font-size:9px;font-weight:500;margin-left:2px}
@@ -169,13 +168,15 @@ window.__ModuleLoader__.load({
         }
 
         function RadarPill({ sessionId, tier = '260' }) {
-            const cardWidth = { full: 480, 320: 320, 260: 260, 240: 240 }[tier] ?? 480;
+            const [data, setData] = useState(null);
+            /** The tier the payload carries wins over the compile-time default (client plugins never see patch config). */
+            const activeTier = (data && data.size) || tier;
+            const cardWidth = { full: 480, 320: 320, 260: 260, 240: 240 }[activeTier] ?? 480;
             /** Lock coordinates from the pill rect: left clamped into the viewport by this tier's card width, bottom above the pill. */
             const lockFromRect = (rect) => ({
                 left: `${Math.max(8, Math.min(rect.left, window.innerWidth - cardWidth - 8))}px`,
                 bottom: `${Math.max(8, window.innerHeight - rect.top + 8)}px`,
             });
-            const [data, setData] = useState(null);
             const [hovered, setHovered] = useState(false);
             const [pinned, setPinned] = useState(() => {
                 try { return localStorage.getItem(pinKey(sessionId)) === '1'; } catch { return false; }
@@ -352,6 +353,8 @@ window.__ModuleLoader__.load({
             };
             const togglePin = () => setPinned((value) => !value);
             const onKey = (event) => {
+                if (event.target !== event.currentTarget)
+                    return;
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
                     togglePin();
@@ -519,7 +522,7 @@ window.__ModuleLoader__.load({
                 ]));
                 const gen = sparkPaths(data.history?.tok_s);
                 const pre = sparkPaths(data.history?.prefill_tok_s);
-                const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: tier === 'full' ? 1.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round', ...(tier === '320' || tier === '240' ? {} : { vectorEffect: 'non-scaling-stroke' }) };
+                const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: activeTier === 'full' ? 1.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round', ...(activeTier === '320' || activeTier === '240' ? {} : { vectorEffect: 'non-scaling-stroke' }) };
                 const noteSwatch = () => h('svg', { key: 'sw', width: 18, height: 6, viewBox: '0 0 18 6', 'aria-hidden': 'true' }, [
                     h('path', { key: 'p', d: 'M1 3 H17', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }),
                 ]);
@@ -557,7 +560,7 @@ window.__ModuleLoader__.load({
                         h('path', { key: 'l', ...stroke, d: line }),
                     ]);
                 };
-                const fmtRate = (mb) => isNil(mb) ? null : mb >= 1000 ? `${(mb / 1024).toFixed(2)} GB/s` : `${mb.toFixed(mb < 10 ? 1 : 0)} MB/s`;
+                const fmtRate = (mb) => { const s = fmtSplit(mb); return s ? `${s.num} ${s.unit}` : null; };
                 const pcie = data.pcie ?? {};
                 const disk = data.disk ?? {};
                 const fmtSplit = (mb) => isNil(mb) ? null : mb >= 1000 ? { num: (mb / 1024).toFixed(2), unit: 'GB/s' } : { num: mb.toFixed(mb < 10 ? 1 : 0), unit: 'MB/s' };
@@ -638,7 +641,7 @@ window.__ModuleLoader__.load({
 
             return h('span', {
                 ref: pillRef,
-                className: 'radar-root radar-pill' + (pinned ? ' radar-pinned' : '') + ` radar-tier-${tier}`,
+                className: 'radar-root radar-pill' + (pinned ? ' radar-pinned' : '') + ` radar-tier-${activeTier}`,
                 style: { '--radar-pin': meta.dot },
                 'data-strata-radar': 'true',
                 tabIndex: 0,
@@ -664,6 +667,8 @@ window.__ModuleLoader__.load({
         return {
             inject: ['slots'],
             apply(ctx, config) {
+                // Client plugins never receive patch config; this is only the compile-time default.
+                // The live tier comes from the payload (data.size), set by the host route.
                 const tier = ['full', '320', '260', '240'].includes(config?.size) ? config.size : '260';
                 ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
                     name: 'conversation.composer.dock',

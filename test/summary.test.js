@@ -8,7 +8,7 @@ test('buildSummary maps the live fields', () => {
         {
             engine: { model: 'm', version: '0.1.77', expert_slots: 4932, experts: 10240, expert_cache_mib: 8014, arena_mib: 13879 },
             live: { state: 'generating', tok_s: 233, tok_s_mean: 229.8, prefill_tok_s_mean: 7158, queued: 0 },
-            requests: [{ duration_s: 12.4, prompt_tokens: 9000, prompt_ms: 1200, output_tokens: 1830, first_engine_token_s: 0.9, decode_tok_s: 233, ram_blobs: 3, file_blobs: 214, file_mb: 291 }],
+            requests: [{ duration_s: 12.4, prompt_tokens: 9000, prompt_ms: 1200, output_tokens: 1830, first_engine_token_s: 0.9, decode_tok_s: 233, ram_blobs: 3, file_blobs: 214, file_mb: 291 }, { duration_s: 99.9, prompt_tokens: 100, prompt_ms: 100, output_tokens: 5, first_engine_token_s: 0.1, decode_tok_s: 50, ram_blobs: 0, file_blobs: 0, file_mb: 0 }],
             history: {
                 tok_s: [230, 233],
                 prefill_tok_s_mean: [null, 7158],
@@ -26,11 +26,12 @@ test('buildSummary maps the live fields', () => {
     assert.equal(summary.tok_s, 233);
     assert.equal(summary.experts.resident, 4932);
     assert.equal(summary.last_request.prefill_tok_s, 7500);
+    assert.equal(summary.last_request.duration_s, 12.4);
     assert.equal(summary.run.decode_tok_s, 9000 / (38626 / 1000));
     assert.equal(summary.run.prefill_tok_s, 7500);
-    assert.equal(summary.speed_range.decode.min, 233);
+    assert.equal(summary.speed_range.decode.min, 50);
     assert.equal(summary.speed_range.decode.max, 233);
-    assert.equal(summary.speed_range.prefill.min, 7500);
+    assert.equal(summary.speed_range.prefill.min, 1000);
     assert.equal(summary.pcie.gen, 4);
     assert.equal(summary.pcie.width, 16);
     assert.equal(summary.pcie.rxMb, 2130);

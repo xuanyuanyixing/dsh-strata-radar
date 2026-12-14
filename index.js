@@ -86,6 +86,8 @@ function sameOrigin(request) {
 
 export function apply(ctx, config) {
     const servers = resolveServers(config);
+    /** Echoed to the client payload: client plugins never see patch config, so the host carries the tier. */
+    const sizeTier = ['full', '320', '260', '240'].includes(config?.size) ? config.size : '260';
     const names = servers.map((server) => server.name);
     /** Server names seen alive at least once since this process started. */
     const seen = new Map();
@@ -115,7 +117,7 @@ export function apply(ctx, config) {
                 return { name: server.name, url: server.url, alive };
             }));
             const urlOf = (name) => servers.find((server) => server.name === name)?.url ?? null;
-            const base = { server: null, serverUrl: null, servers: names, probes };
+            const base = { server: null, serverUrl: null, servers: names, probes, size: sizeTier };
             let followed = null;
             if (wanted !== null && names.includes(wanted))
                 followed = servers.find((server) => server.name === wanted) ?? null;
@@ -146,7 +148,7 @@ export function apply(ctx, config) {
             try {
                 const [status, metrics] = await Promise.all([
                     readJson(followed.url, '/status', followed.apiKey),
-                    readJson(followed.url, '/metrics', followed.apiKey),
+                    readJson(followed.url, '/metrics?requests=all', followed.apiKey),
                 ]);
                 sendJson(response, 200, {
                     ...buildSummary(status, metrics),
@@ -157,27 +159,8 @@ export function apply(ctx, config) {
             }
             catch (error) {
                 const reason = error instanceof Error ? error.message : String(error);
-                sendJson(response, 200, buildNone({ reason: 'offline', server: followed.name, url: followed.url, error }, base));
+                sendJson(response, 200, buildNone({ reason: 'offline', server: followed.name, url: followed.url, error: reason }, base));
             }
         },
     }), 'strata-radar: /strata/radar');
-
-    /** Shell probe: can the host process reach Electron's window API (always-on-top windows)? */
-    ctx.effect(() => ctx.webServer.register({
-        kind: 'exact',
-        path: '/strata/radar/shell',
-        handler: async (request, response) => {
-            let electron = { err: 'unknown' };
-            try {
-                const mod = await import('electron');
-                const e = mod.default ?? mod;
-                electron = { browserWindow: typeof e.BrowserWindow === 'function', app: typeof e.app === 'object' };
-            }
-            catch (error) {
-                electron = { err: error instanceof Error ? error.message : String(error) };
-            }
-            sendJson(response, 200, { processType: process.type ?? null, pid: process.pid, electron });
-        },
-    }), 'strata-radar: /strata/radar/shell');
-
 }
