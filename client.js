@@ -7,7 +7,7 @@
  * one shared chart), the expert load and the last request. Numbers are
  * copyable while the card is pinned; Escape closes it.
  *
- * Design sources: C:\Users\40331\.dsh\plugins\dsh-strata-radar\docs\视觉设计规格-v2.md (v3.5)
+ * Design sources: docs/internal/visual-design-spec-v2.md (v3.5)
  * and the Strata official monitor (terminal/serve/web/app.js spark(), tokens.css).
  */
 window.__ModuleLoader__.load({
