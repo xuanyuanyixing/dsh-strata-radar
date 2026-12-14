@@ -95,9 +95,9 @@ window.__ModuleLoader__.load({
 .radar-tier-260 .radar-model-line{margin:0 0 3px;font-size:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
 .radar-tier-260 .radar-speed-value{font-size:24px}
 .radar-tier-260 .radar-speed-value small{font-size:10px;font-weight:500;margin-left:3px}
-.radar-tier-260 .radar-speed-sub{font-size:8px;margin:2px 0 6px}
+.radar-tier-260 .radar-speed-sub{font-size:8px;margin:2px 0 2px}
 .radar-tier-260 .radar-speed-range{font-size:7px}
-.radar-tier-260 .radar-chart{height:16px}
+.radar-tier-260 .radar-chart{height:16px;margin:2px 0 2px}
 .radar-tier-260 .radar-chart-note{font-size:8px}
 .radar-tier-260 .radar-sep{margin-top:4px;padding-top:4px}
 .radar-tier-260 .radar-cols{gap:6.5px}
@@ -526,12 +526,14 @@ window.__ModuleLoader__.load({
                 blocks.push(h('div', { key: 'c' }, [
                     h('svg', { key: 'svg', className: 'radar-chart', viewBox: '0 0 100 32', preserveAspectRatio: 'none', role: 'img', 'aria-label': '最近 60 秒速度曲线' }, [
                         h('g', { key: 'g', className: 'radar-chart-dec' }, [
-                            h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: gen.area }),
-                            h('path', { key: 'l', ...stroke, d: gen.line }),
+                            ...(gen.line
+                                ? [h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: gen.area }), h('path', { key: 'l', ...stroke, d: gen.line })]
+                                : [h('path', { key: 'z', fill: 'none', stroke: 'currentColor', strokeWidth: 1, d: 'M0,30 H100', vectorEffect: 'non-scaling-stroke' })]),
                         ]),
                         h('g', { key: 'p', className: 'radar-chart-pre' }, [
-                            h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: pre.area }),
-                            h('path', { key: 'l', ...stroke, d: pre.line }),
+                            ...(pre.line
+                                ? [h('path', { key: 'a', fill: 'currentColor', opacity: 0.12, d: pre.area }), h('path', { key: 'l', ...stroke, d: pre.line })]
+                                : [h('path', { key: 'z', fill: 'none', stroke: 'currentColor', strokeWidth: 1, d: 'M0,30 H100', vectorEffect: 'non-scaling-stroke' })]),
                         ]),
                     ]),
                     h('div', { key: 'n', className: 'radar-chart-note radar-note-flex' }, [
