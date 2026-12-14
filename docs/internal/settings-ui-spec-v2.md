@@ -130,3 +130,4 @@ v1 §2.2 已预登记；v2 起随家族令牌表一并落码（client.js 设置�
 3. **测试失败后的跟随签（低#10）**：覆写为 false 后该行只余离线签（跟随签与呼吸点移除），合 v1 §3.2「跟随中且在线」以在线为前提；模拟稿 v2 对应行为演示简化，以产品为准。
 4. **无密钥服务器显示（中#2b）**：keyHint 为 null 时封印签显「未配置」、显示按钮禁用；keySet 语义以 keyHint 判空实现，宿主不新增字段。
 5. **密钥复用限制登记（高#1）**：宿主 resolveServers 对 null 哨兵按名复用进程内最近一次所见密钥（keyCache）；**应用重启后若补丁已持 null 哨兵，该密钥需重填**——此为本方案契约限制而非缺陷；将来要根治须把客户端保存改逐字段 ops、不碰未改的 apiKey 路径。
+6. **命名空间登记（保存被拒根因，2026-12-14 实测）**：`configForms.get()` 的命名空间键是 Loader 的 **patch id**（`strata-radar`，见 bundle 自带 cordis.patch.yml 的 id），**不是包名**；传包名拿到的是 unavailable 空壳（status=unavailable、value=undefined、mutate 恒 false，表现为「保存被拒：版本冲突」与快照恒空）。客户端现先试 `strata-radar`、包名留作回退；实测 ready＋mutate=true＋revision 递增。连带修复：probe 路由的 resolveServers 须以 readConfigField 解 volatile 引用（否则 config.servers 读空、Bearer 永不带）。

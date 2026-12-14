@@ -227,7 +227,7 @@ export function apply(ctx, config) {
                 sendJson(response, 200, { ok: false, error: '地址需以 http:// 或 https:// 开头' });
                 return;
             }
-            const known = resolveServers(config).find((server) => server.url === target);
+            const known = resolveServers({ servers: readConfigField(config?.servers) }).find((server) => server.url === target);
             const started = Date.now();
             try {
                 await readJson(target, '/health', known?.apiKey ?? '', PROBE_TIMEOUT_MS);

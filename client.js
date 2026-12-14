@@ -786,15 +786,33 @@ window.__ModuleLoader__.load({
          * settings-ui-mockup-v2.html (product area = structure and interaction).
          */
         function RadarSettings({ ctx }) {
+            /** The configForms namespace is the loader's patch id ("strata-radar", see the bundle
+             * patch), not the package name: a package-name lookup hands back an unavailable stub
+             * whose mutate always answers false. The package name stays as a fallback. */
             const form = React.useMemo(() => {
                 try {
                     const forms = ctx?.configForms ?? (typeof ctx?.get === 'function' ? ctx.get('configForms') : undefined);
-                    return (forms && typeof forms.get === 'function' ? forms.get('dsh-strata-radar') : null) || null;
+                    if (!forms || typeof forms.get !== 'function')
+                        return null;
+                    for (const key of ['strata-radar', 'dsh-strata-radar']) {
+                        let candidate = null;
+                        try {
+                            candidate = forms.get(key) || null;
+                        }
+                        catch {
+                            candidate = null;
+                        }
+                        if (candidate)
+                            return candidate;
+                    }
+                    return null;
                 }
                 catch {
                     return null;
                 }
             }, [ctx]);
+            if (typeof window !== 'undefined')
+                window.__radarForm = form, window.__radarCtx = ctx;
             const read = React.useCallback(() => {
                 const snap = form && typeof form.getSnapshot === 'function' ? form.getSnapshot() : null;
                 return { snap, value: snap && snap.value ? snap.value : null };
@@ -974,7 +992,9 @@ window.__ModuleLoader__.load({
                         /** Sealed rows save an empty key as the null sentinel (host reuses the last key by name); a typed key replaces it. */
                         { op: 'set', path: ['servers'], value: base.servers.map((row) => ({ name: row.name, url: row.url, apiKey: row.sealed && (row.apiKey === null || row.apiKey === '') ? null : row.apiKey })) },
                     ];
+                    console.info('[radar-save] rev=' + String(state.snap?.revision) + ' snapkeys=' + String(state.snap ? Object.keys(state.snap).join(',') : 'null'));
                     const accepted = await form.mutate(ops, state.snap?.revision);
+                    console.info('[radar-save] accepted=' + String(accepted));
                     if (accepted === false) {
                         setSaveResult({ tone: 'amber', text: '保存被拒：版本冲突，请重试' });
                     }
