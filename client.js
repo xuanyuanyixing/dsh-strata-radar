@@ -51,7 +51,7 @@ window.__ModuleLoader__.load({
 .radar-speed-value{font-size:36px;font-weight:800;line-height:1;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .radar-speed-value small{font-size:13px;font-weight:500;color:var(--radar-text3);margin-left:4px}
 .radar-speed-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
-.radar-speed-range{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:0}
+.radar-speed-range{font-size:11px;color:var(--radar-text3);font-variant-numeric:tabular-nums;margin-top:0}
 .radar-dim .radar-speed-value{color:var(--radar-text2)}
 .radar-chart{width:100%;height:32px;display:block;margin:8px 0 4px}
 .radar-chart-dec{color:var(--radar-amber)}
@@ -76,8 +76,8 @@ window.__ModuleLoader__.load({
 .radar-exp-detail{font-size:12px;color:var(--radar-text3);margin:2px 0 4px;font-variant-numeric:tabular-nums}
 .radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:4px 0 2px 0}
 .radar-exp-flow-main{color:var(--radar-sky)}
-.radar-cols{display:grid;grid-template-columns:56fr 44fr;gap:12px;align-items:start}
-.radar-col-left{min-width:0}
+.radar-cols{display:grid;grid-template-columns:56fr 44fr;gap:12px;align-items:stretch}
+.radar-col-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
 .radar-mini-label{font-size:12px;color:var(--radar-text3)}
@@ -96,6 +96,7 @@ window.__ModuleLoader__.load({
 .radar-tier-260 .radar-speed-value{font-size:24px}
 .radar-tier-260 .radar-speed-value small{font-size:10px;font-weight:500;margin-left:3px}
 .radar-tier-260 .radar-speed-sub{font-size:8px;margin:2px 0 6px}
+.radar-tier-260 .radar-speed-range{font-size:7px}
 .radar-tier-260 .radar-chart{height:16px}
 .radar-tier-260 .radar-chart-note{font-size:8px}
 .radar-tier-260 .radar-sep{margin-top:4px;padding-top:4px}
@@ -164,7 +165,7 @@ window.__ModuleLoader__.load({
         function rangeLine(range) {
             if (isNil(range) || isNil(range.min) || isNil(range.max))
                 return '';
-            return `${fmtInt(range.min)}–${fmtInt(range.max)}`;
+            return `最低 ${fmtInt(range.min)} · 最高 ${fmtInt(range.max)}`;
         }
 
         function RadarPill({ sessionId, tier = '260' }) {
@@ -427,11 +428,12 @@ window.__ModuleLoader__.load({
                 className: 'radar-speed-col' + (dim ? ' radar-dim' : '') + (right ? ' radar-speed-right' : ''),
             }, [
                 h('div', { key: 'v' }, speedValue(value, copyValue)),
-                h('div', {
-                    key: 's',
-                    className: 'radar-speed-sub',
+                h('div', { key: 's', className: 'radar-speed-sub' }, sub),
+                ...(range ? [h('div', {
+                    key: 'r',
+                    className: 'radar-speed-range',
                     title: '统计范围：Strata 服务端保留的最近 500 条已完成请求（引擎启动至今），与卡片何时打开无关；当前瞬时值也计入。',
-                }, range ? `${sub} · ${range}` : sub),
+                }, range)] : []),
             ]);
 
             const cardShell = (blocks) => h('div', {
