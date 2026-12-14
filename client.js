@@ -33,7 +33,7 @@ window.__ModuleLoader__.load({
 .radar-dot-hollow{background:transparent!important;border:1.5px solid var(--radar-gray)}
 .radar-breathe{animation:radar-breathe 2.4s ease-in-out infinite}
 @keyframes radar-breathe{0%,100%{opacity:1}50%{opacity:.55}}
-.radar-card{position:absolute;bottom:calc(100% + 8px);right:100%;margin-right:8px;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:none;animation:radar-in 120ms ease-out}
+.radar-card{position:fixed;z-index:100;width:480px;max-width:calc(100vw - 32px);background:var(--radar-card);border:1px solid var(--radar-border);border-radius:10px;box-shadow:var(--dsw-elevation-panel,0 10px 28px rgba(0,0,0,.35));padding:12px 14px;color:var(--radar-text);font-size:12px;line-height:1.5;text-align:left;white-space:normal;user-select:none;animation:radar-in 120ms ease-out}
 .radar-card-open{pointer-events:auto}
 @keyframes radar-in{from{opacity:0;transform:translateY(2px)}to{opacity:1;transform:none}}
 .radar-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;cursor:grab}
@@ -81,9 +81,9 @@ window.__ModuleLoader__.load({
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
 .radar-mini-label{font-size:12px;color:var(--radar-text3)}
-.radar-mini-value{font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums}
+.radar-mini-value{font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radar-mini-unit{font-size:12px;font-weight:500;color:var(--radar-text3);margin-left:3px}
-.radar-mini-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+.radar-mini-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky)}
 .radar-mini-inner{display:flex;flex-direction:column;gap:2px}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
@@ -333,7 +333,6 @@ window.__ModuleLoader__.load({
             const meta = STATE[state] ?? STATE.undetected;
             const open = pinned || hovered;
             const pillRect = pillRef.current ? pillRef.current.getBoundingClientRect() : null;
-            const flipRight = pillRect !== null && pillRect.left < 520;
             const probes = Array.isArray(data.probes) ? data.probes : [];
             const last = data.last_request ?? null;
             const experts = data.experts ?? {};
@@ -374,7 +373,10 @@ window.__ModuleLoader__.load({
                 style: {
                     ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}),
                     ...(pinned ? { cursor: grabbing ? 'grabbing' : 'grab' } : {}),
-                    ...(flipRight ? { left: '100%', right: 'auto', marginLeft: '8px' } : {}),
+                    ...(pillRect ? {
+                        left: `${Math.max(8, Math.min(pillRect.left, (window.innerWidth ?? 1280) - 488))}px`,
+                        bottom: `${Math.max(8, (window.innerHeight ?? 800) - pillRect.top + 8)}px`,
+                    } : {}),
                 },
                 onMouseEnter: cardEnter,
                 onClick: (event) => event.stopPropagation(),
