@@ -75,6 +75,8 @@ window.__ModuleLoader__.load({
 .radar-exp-detail{font-size:12px;color:var(--radar-text3);margin:2px 0 4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:4px 0 2px 0;overflow-wrap:anywhere}
 .radar-exp-flow-main{color:var(--radar-sky)}
+/* 流向行语义段：整段不断字，换行只落在段与段之间（杜绝孤字单字）；复位继承来的 overflow-wrap:anywhere，防 nowrap 段内部照样断 */
+.radar-flow-seg{white-space:nowrap;overflow-wrap:normal}
 .radar-cols{display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);gap:12px;align-items:stretch}
 .radar-col-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
@@ -107,6 +109,7 @@ window.__ModuleLoader__.load({
 .radar-tier-260 .radar-exp-track{width:40px;height:3.5px}
 .radar-tier-260 .radar-exp-pct{font-size:12px;font-weight:700}
 .radar-tier-260 .radar-exp-nums{font-size:9px;margin:1px 0 3px}
+.radar-tier-260 .radar-exp-detail{font-size:9px;margin:1px 0 3px}
 .radar-tier-260 .radar-exp-flow{font-size:9px;margin:2px 0}
 .radar-tier-260 .radar-col-right{gap:4px}
 .radar-tier-260 .radar-mini-inner{gap:1px}
@@ -702,9 +705,14 @@ window.__ModuleLoader__.load({
                     h('div', { key: 'a1', className: 'radar-exp-flow radar-exp-flow-main' }, '↕ 自适应交换 · 热进冷出'),
                     h('div', { key: 'ram', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, '内存'),
-                        h('span', { key: 'c', className: 'radar-exp-nums' }, `${fmtGiB(data.arena_mib)} · 专家工作副本`),
+                        h('span', { key: 'c', className: 'radar-exp-nums' }, fmtGiB(data.arena_mib)),
                     ]),
-                    h('div', { key: 'a2', className: 'radar-exp-flow' }, '▲ 按需补读 SSD ▸ 内存 ▸ 显存'),
+                    h('div', { key: 'rc', className: 'radar-exp-detail' }, '专家工作副本'),
+                    h('div', { key: 'a2', className: 'radar-exp-flow' }, [
+                        h('span', { key: 'p1', className: 'radar-flow-seg' }, '▲ 按需补读'),
+                        ' ',
+                        h('span', { key: 'p2', className: 'radar-flow-seg' }, 'SSD ▸ 内存 ▸ 显存'),
+                    ]),
                     h('div', { key: 'ssd', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, 'SSD'),
                         h('span', { key: 'c', className: 'radar-exp-nums' }, !isNil(last?.file_blobs) && last.file_blobs > 0
