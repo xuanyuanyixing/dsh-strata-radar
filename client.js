@@ -15,7 +15,7 @@ window.__ModuleLoader__.load({
     factory(require) {
         const React = require('react');
         const h = React.createElement;
-        const { useEffect, useRef, useState } = React;
+        const { useEffect, useLayoutEffect, useRef, useState } = React;
 
         const POLL_MS = 1000;
         const HOVER_IN_MS = 150;
@@ -168,6 +168,12 @@ window.__ModuleLoader__.load({
         }
 
         function RadarPill({ sessionId, tier = '260' }) {
+            const cardWidth = { full: 480, 320: 320, 260: 260, 240: 240 }[tier] ?? 480;
+            /** Lock coordinates from the pill rect: left clamped into the viewport by this tier's card width, bottom above the pill. */
+            const lockFromRect = (rect) => ({
+                left: `${Math.max(8, Math.min(rect.left, window.innerWidth - cardWidth - 8))}px`,
+                bottom: `${Math.max(8, window.innerHeight - rect.top + 8)}px`,
+            });
             const [data, setData] = useState(null);
             const [hovered, setHovered] = useState(false);
             const [pinned, setPinned] = useState(() => {
@@ -203,6 +209,14 @@ window.__ModuleLoader__.load({
                 document.head.appendChild(style);
             }, []);
 
+            /** Re-clamp a restored drag offset against the current viewport once on mount. */
+            useEffect(() => {
+                setDrag((d) => d && {
+                    dx: Math.max(-window.innerWidth + 40, Math.min(d.dx, window.innerWidth - 60)),
+                    dy: Math.max(-window.innerHeight + 40, Math.min(d.dy, window.innerHeight - 60)),
+                });
+            }, []);
+
             useEffect(() => {
                 try {
                     if (pinned)
@@ -229,6 +243,7 @@ window.__ModuleLoader__.load({
                 let stopped = false;
                 let inFlight = false;
                 let failures = 0;
+                let currentAc = null;
                 const load = () => {
                     if (inFlight)
                         return;
@@ -236,7 +251,10 @@ window.__ModuleLoader__.load({
                     const path = manualServer
                         ? `/strata/radar?server=${encodeURIComponent(manualServer)}`
                         : '/strata/radar';
-                    fetch(path, { cache: 'no-store' })
+                    const ac = new AbortController();
+                    currentAc = ac;
+                    const killer = setTimeout(() => ac.abort(), 4000);
+                    fetch(path, { cache: 'no-store', signal: ac.signal })
                         .then((response) => response.json())
                         .then((payload) => { failures = 0; if (!stopped) setData(payload); })
                         .catch(() => {
@@ -244,7 +262,7 @@ window.__ModuleLoader__.load({
                             if (!stopped && failures >= 2)
                                 setData({ ok: false, state: 'undetected', servers: [], probes: [], server: null, serverUrl: null });
                         })
-                        .finally(() => { inFlight = false; });
+                        .finally(() => { clearTimeout(killer); inFlight = false; });
                 };
                 load();
                 const timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
@@ -252,6 +270,8 @@ window.__ModuleLoader__.load({
                 document.addEventListener('visibilitychange', onVisible);
                 return () => {
                     stopped = true;
+                    if (currentAc)
+                        currentAc.abort();
                     clearInterval(timer);
                     document.removeEventListener('visibilitychange', onVisible);
                 };
@@ -358,16 +378,21 @@ window.__ModuleLoader__.load({
             };
 
             const open = pinned || hovered;
-            const pillRect = pillRef.current ? pillRef.current.getBoundingClientRect() : null;
-            /** Position locks on the first render where the card is open and the pill rect exists; ref (not state) so every re-render reuses it; reset when closed. */
             const posRef = useRef(null);
+            const [, setBump] = useState(0);
+            /** Measure only while unlocked; a locked card never forces layout again. */
+            const pillRect = !posRef.current && pillRef.current ? pillRef.current.getBoundingClientRect() : null;
             if (!open)
                 posRef.current = null;
             else if (!posRef.current && pillRect)
-                posRef.current = {
-                    left: `${Math.max(8, Math.min(pillRect.left, (window.innerWidth ?? 1280) - 488))}px`,
-                    bottom: `${Math.max(8, (window.innerHeight ?? 800) - pillRect.top + 8)}px`,
-                };
+                posRef.current = lockFromRect(pillRect);
+            /** Post-commit fallback: on mount-already-pinned the pill only enters the DOM once the first poll lands, so the render-time measurement above finds no rect then. */
+            useLayoutEffect(() => {
+                if (!open || posRef.current || !pillRef.current)
+                    return;
+                posRef.current = lockFromRect(pillRef.current.getBoundingClientRect());
+                setBump((n) => n + 1);
+            }, [open, data]);
 
             if (data === null)
                 return null;
@@ -397,7 +422,8 @@ window.__ModuleLoader__.load({
                 className: 'radar-speed-value' + (flash ? ' radar-flash' : '') + (!isNil(copyValue) ? ' radar-copy' : ''),
                 ...copyProps(copyValue),
             }, [text, h('small', { key: 'u' }, ' t/s')]);
-            const speedCol = ({ value, copyValue, sub, range, dim, right }) => h('div', {
+            const speedCol = ({ key, value, copyValue, sub, range, dim, right }) => h('div', {
+                key,
                 className: 'radar-speed-col' + (dim ? ' radar-dim' : '') + (right ? ' radar-speed-right' : ''),
             }, [
                 h('div', { key: 'v' }, speedValue(value, copyValue)),
@@ -409,6 +435,7 @@ window.__ModuleLoader__.load({
             ]);
 
             const cardShell = (blocks) => h('div', {
+                key: 'card',
                 ref: cardRef,
                 className: 'radar-card' + (pinned ? ' radar-card-open' : ''),
                 role: 'group',
@@ -446,7 +473,7 @@ window.__ModuleLoader__.load({
                     h('div', { key: 'e', className: 'radar-empty' }, probes.length === 0
                         ? '还没有配置任何 Strata 端口——请在插件设置里添加。'
                         : `探测了 ${probes.map((probe) => shortUrl(probe.url)).join(' 与 ')}，都没有应答。Strata 可能没有在运行，或端口有变化。`),
-                    ...probes.map((probe, index) => h('div', { key: index, className: 'radar-sub' }, `${shortUrl(probe.url)} 无应答`)),
+                    ...probes.map((probe) => h('div', { key: probe.url, className: 'radar-sub' }, `${shortUrl(probe.url)} 无应答`)),
                 ]);
             }
             else if (state === 'unloaded') {
@@ -485,8 +512,8 @@ window.__ModuleLoader__.load({
                     };
                 };
                 blocks.push(h('div', { key: 's', className: 'radar-speeds' }, [
-                    speedCol({ value: fmtSpeed(decodeNow), copyValue: decodeNow, sub: decodeSub, range: rangeLine(mergeLive(data.speed_range?.decode, decodeNow)), dim: reading, right: false }),
-                    speedCol({ value: isNil(prefillValue) ? '—' : fmtInt(prefillValue), copyValue: prefillValue, sub: prefillSub, range: rangeLine(mergeLive(data.speed_range?.prefill, prefillValue)), dim: false, right: true }),
+                    speedCol({ key: 'dec', value: fmtSpeed(decodeNow), copyValue: decodeNow, sub: decodeSub, range: rangeLine(mergeLive(data.speed_range?.decode, decodeNow)), dim: reading, right: false }),
+                    speedCol({ key: 'pre', value: isNil(prefillValue) ? '—' : fmtInt(prefillValue), copyValue: prefillValue, sub: prefillSub, range: rangeLine(mergeLive(data.speed_range?.prefill, prefillValue)), dim: false, right: true }),
                 ]));
                 const gen = sparkPaths(data.history?.tok_s);
                 const pre = sparkPaths(data.history?.prefill_tok_s);
@@ -638,7 +665,7 @@ window.__ModuleLoader__.load({
                     name: 'conversation.composer.dock',
                     id: 'strata-radar',
                     order: 1,
-                }, (props) => RadarPill({ ...props, tier })));
+                }, (props) => h(RadarPill, { ...props, tier })));
             },
         };
     },
