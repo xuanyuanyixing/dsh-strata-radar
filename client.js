@@ -118,6 +118,15 @@ window.__ModuleLoader__.load({
 .radar-tier-260 .radar-foot{font-size:8px;margin:4px 0 0;padding-top:4px}
 .radar-tier-320 .radar-card{zoom:0.667}
 .radar-tier-240 .radar-card{zoom:0.5}
+.radar-settings{display:flex;flex-direction:column;gap:10px;padding:4px 2px;font-size:12px;color:light-dark(#1f2328,#f9fafb)}
+.radar-settings label{display:flex;flex-direction:column;gap:3px}
+.radar-settings input,.radar-settings select{font:inherit;font-size:12px;padding:4px 6px;border:1px solid light-dark(#d0d7de,#3a3a3c);border-radius:6px;background:light-dark(#ffffff,#2c2c2e);color:inherit}
+.radar-settings .row{display:grid;grid-template-columns:1fr 2fr 1.5fr auto;gap:6px;align-items:center}
+.radar-settings .bar{display:flex;gap:8px;align-items:center}
+.radar-settings button{font:inherit;font-size:12px;padding:4px 10px;border:1px solid light-dark(#d0d7de,#3a3a3c);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+.radar-settings button.primary{background:light-dark(#2563eb,#7aa2f7);border-color:transparent;color:#fff}
+.radar-settings .msg{font-size:11px;opacity:.7}
+.radar-settings .head{font-size:12px;font-weight:600}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
 .radar-copy{cursor:copy;border-radius:3px;padding:0 1px}
@@ -200,6 +209,7 @@ window.__ModuleLoader__.load({
             const suppressClick = useRef(false);
             const cardRef = useRef(null);
             const pillRef = useRef(null);
+            const pollRef = useRef(POLL_MS);
             const pointerDownRef = useRef(false);
 
             useEffect(() => {
@@ -258,7 +268,7 @@ window.__ModuleLoader__.load({
                     const killer = setTimeout(() => ac.abort(), 4000);
                     fetch(path, { cache: 'no-store', signal: ac.signal })
                         .then((response) => response.json())
-                        .then((payload) => { failures = 0; if (!stopped) setData(payload); })
+                        .then((payload) => { failures = 0; if (!stopped) { const ms = Number(payload?.pollMs); pollRef.current = Number.isFinite(ms) && ms >= 500 && ms <= 10000 ? ms : POLL_MS; setData(payload); } })
                         .catch(() => {
                             failures += 1;
                             if (!stopped && failures >= 2)
@@ -267,14 +277,18 @@ window.__ModuleLoader__.load({
                         .finally(() => { clearTimeout(killer); inFlight = false; });
                 };
                 load();
-                const timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
+                let timeoutId = null;
+                const schedule = () => {
+                    timeoutId = setTimeout(() => { if (!document.hidden) load(); schedule(); }, pollRef.current);
+                };
+                schedule();
                 const onVisible = () => { if (!document.hidden) load(); };
                 document.addEventListener('visibilitychange', onVisible);
                 return () => {
                     stopped = true;
                     if (currentAc)
                         currentAc.abort();
-                    clearInterval(timer);
+                    clearTimeout(timeoutId);
                     document.removeEventListener('visibilitychange', onVisible);
                 };
             }, [manualServer, sessionId]);
@@ -664,6 +678,89 @@ window.__ModuleLoader__.load({
             }, children);
         }
 
+        /**
+         * Settings page on the plugin page (plugins.bundle.config): server rows
+         * with masked keys, the tier select and the poll interval. Writes go
+         * through the host config form (profile patch layer); volatile fields
+         * apply hot, so saving needs no restart.
+         */
+        function RadarSettings({ ctx }) {
+            const form = React.useMemo(() => {
+                try {
+                    return ctx?.configForms?.get?.('dsh-strata-radar') || null;
+                }
+                catch {
+                    return null;
+                }
+            }, [ctx]);
+            const read = React.useCallback(() => {
+                const snap = form && typeof form.getSnapshot === 'function' ? form.getSnapshot() : null;
+                const values = (snap && (snap.values ?? snap.config)) || {};
+                return { snap, values };
+            }, [form]);
+            const [state, setState] = React.useState(read);
+            React.useEffect(() => (form && typeof form.subscribe === 'function' ? form.subscribe(() => setState(read())) : undefined), [form, read]);
+            const [draft, setDraft] = React.useState(null);
+            const [msg, setMsg] = React.useState('');
+            const values = state.values ?? {};
+            const current = draft ?? {
+                size: typeof values.size === 'string' ? values.size : '260',
+                pollMs: Number.isFinite(Number(values.pollMs)) ? Number(values.pollMs) : 1000,
+                servers: Array.isArray(values.servers)
+                    ? values.servers.map((server) => ({ name: server?.name ?? '', url: server?.url ?? '', apiKey: server?.apiKey ?? '' }))
+                    : [],
+            };
+            const setRow = (index, field, value) => {
+                const servers = current.servers.slice();
+                servers[index] = { ...servers[index], [field]: value };
+                setDraft({ ...current, servers });
+            };
+            const save = async () => {
+                try {
+                    const ops = [
+                        { op: 'set', path: ['size'], value: current.size },
+                        { op: 'set', path: ['pollMs'], value: Math.min(10000, Math.max(500, Number(current.pollMs) || 1000)) },
+                        { op: 'set', path: ['servers'], value: current.servers },
+                    ];
+                    const accepted = await form.mutate(ops, state.snap?.revision);
+                    setMsg(accepted === false ? '保存被拒：版本冲突，请重试' : '已保存，即时生效');
+                    setDraft(null);
+                }
+                catch (error) {
+                    setMsg('保存失败：' + (error instanceof Error ? error.message : String(error)));
+                }
+            };
+            return h('div', { className: 'radar-settings' }, [
+                h('div', { key: 'h', className: 'head' }, 'Strata 雷达设置'),
+                ...current.servers.map((server, index) => h('div', { key: 's' + index, className: 'row' }, [
+                    h('input', { key: 'n', value: server.name, placeholder: '名称', onChange: (event) => setRow(index, 'name', event.target.value) }),
+                    h('input', { key: 'u', value: server.url, placeholder: 'http://127.0.0.1:8088', onChange: (event) => setRow(index, 'url', event.target.value) }),
+                    h('input', { key: 'k', type: 'password', value: server.apiKey, placeholder: 'API 密钥', onChange: (event) => setRow(index, 'apiKey', event.target.value) }),
+                    h('button', { key: 'd', onClick: () => setDraft({ ...current, servers: current.servers.filter((_, i) => i !== index) }) }, '删除'),
+                ])),
+                h('div', { key: 'add' }, h('button', { onClick: () => setDraft({ ...current, servers: [...current.servers, { name: '', url: '', apiKey: '' }] }) }, '＋ 添加服务器')),
+                h('label', { key: 'size' }, '卡片尺寸档', h('select', { value: current.size, onChange: (event) => setDraft({ ...current, size: event.target.value }) }, [
+                    h('option', { key: 'full', value: 'full' }, '全宽 480'),
+                    h('option', { key: '320', value: '320' }, '紧凑 320'),
+                    h('option', { key: '260', value: '260' }, '默认 260'),
+                    h('option', { key: '240', value: '240' }, '缩略 240'),
+                ])),
+                h('label', { key: 'poll' }, '轮询间隔（毫秒，500–10000）', h('input', {
+                    type: 'number',
+                    min: 500,
+                    max: 10000,
+                    step: 100,
+                    value: current.pollMs,
+                    onChange: (event) => setDraft({ ...current, pollMs: event.target.value }),
+                })),
+                h('div', { key: 'bar', className: 'bar' }, [
+                    h('button', { key: 'save', className: 'primary', onClick: save }, '保存'),
+                    h('button', { key: 'reset', onClick: () => { setDraft(null); setMsg(''); } }, '重置'),
+                    h('span', { key: 'm', className: 'msg' }, msg || (form ? '' : '宿主未提供配置表单——重启应用后宿主 Config 生效才有此项')),
+                ]),
+            ]);
+        }
+
         return {
             inject: ['slots'],
             apply(ctx, config) {
@@ -675,6 +772,15 @@ window.__ModuleLoader__.load({
                     id: 'strata-radar',
                     order: 1,
                 }, (props) => h(RadarPill, { ...props, tier })));
+                if (typeof ctx.inject === 'function') {
+                    ctx.inject(['configForms'], (child) => {
+                        child.slots.inject('plugins.bundle.config', () => child.slots.register({
+                            name: 'plugins.bundle.config',
+                            key: 'dsh-strata-radar',
+                            locale: 'dsh-strata-radar',
+                        }, () => h(RadarSettings, { ctx })));
+                    });
+                }
             },
         };
     },
