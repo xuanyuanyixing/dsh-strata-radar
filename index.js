@@ -1,6 +1,28 @@
 import { buildNone, buildSummary } from './lib/summary.js';
+import z from '@deepseek-ai/schemastery';
 
 export const name = 'dsh-strata-radar';
+
+/**
+ * Editable configuration, exposed to DSH's settings forms (profile patch layer).
+ * Every field is volatile: a saved change is committed into the running plugin
+ * and read at use time, so it reaches the next request without a restart.
+ */
+const vol = (field) => (typeof field.volatile === 'function' ? field.volatile() : field);
+export const Config = z.object({
+    size: vol(z.union([
+        z.const('full').description('全宽 480'),
+        z.const('320').description('紧凑 320'),
+        z.const('260').description('默认 260'),
+        z.const('240').description('缩略 240'),
+    ]).default('260').description('卡片尺寸档')),
+    pollMs: vol(z.number().min(500).max(10000).default(1000).description('轮询间隔，毫秒')),
+    servers: vol(z.array(z.object({
+        name: z.string().default('').description('名称'),
+        url: z.string().default('').description('地址'),
+        apiKey: z.string().default('').description('API 密钥'),
+    })).default([]).description('Strata 服务器列表')),
+});
 
 /**
  * The service this plugin needs.
@@ -84,11 +106,22 @@ function sameOrigin(request) {
  * carries a model name, so a stale name never masquerades as live.
  */
 
+/** Volatile config fields arrive as references with a get() method; plain values pass through. */
+function readConfigField(value) {
+    return value !== null && typeof value === 'object' && typeof value.get === 'function' ? value.get() : value;
+}
+
 export function apply(ctx, config) {
-    const servers = resolveServers(config);
-    /** Echoed to the client payload: client plugins never see patch config, so the host carries the tier. */
-    const sizeTier = ['full', '320', '260', '240'].includes(config?.size) ? config.size : '260';
-    const names = servers.map((server) => server.name);
+    /** Read every volatile field at use time so a saved change reaches the next request without a restart. */
+    const readServers = () => resolveServers({ servers: readConfigField(config?.servers) });
+    const readSize = () => {
+        const value = readConfigField(config?.size);
+        return ['full', '320', '260', '240'].includes(value) ? value : '260';
+    };
+    const readPollMs = () => {
+        const value = readConfigField(config?.pollMs);
+        return Number.isFinite(value) && value >= 500 && value <= 10000 ? Math.round(value) : 1000;
+    };
     /** Server names seen alive at least once since this process started. */
     const seen = new Map();
 
@@ -105,6 +138,8 @@ export function apply(ctx, config) {
                 return;
             }
             const wanted = new URLSearchParams((request.url ?? '').split('?')[1] ?? '').get('server');
+            const servers = readServers();
+            const names = servers.map((server) => server.name);
             const probes = await Promise.all(servers.map(async (server) => {
                 let alive = false;
                 try {
@@ -117,7 +152,7 @@ export function apply(ctx, config) {
                 return { name: server.name, url: server.url, alive };
             }));
             const urlOf = (name) => servers.find((server) => server.name === name)?.url ?? null;
-            const base = { server: null, serverUrl: null, servers: names, probes, size: sizeTier };
+            const base = { server: null, serverUrl: null, servers: names, probes, size: readSize(), pollMs: readPollMs() };
             let followed = null;
             if (wanted !== null && names.includes(wanted))
                 followed = servers.find((server) => server.name === wanted) ?? null;
