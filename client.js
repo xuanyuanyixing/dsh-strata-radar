@@ -359,17 +359,15 @@ window.__ModuleLoader__.load({
 
             const open = pinned || hovered;
             const pillRect = pillRef.current ? pillRef.current.getBoundingClientRect() : null;
-            /** Position locks at the moment of opening; later polls never recompute it, so pill-width changes cannot move the card. */
-            const [cardPos, setCardPos] = useState(null);
-            useEffect(() => {
-                if (!open || !pillRef.current)
-                    return;
-                const r = pillRef.current.getBoundingClientRect();
-                setCardPos({
-                    left: `${Math.max(8, Math.min(r.left, (window.innerWidth ?? 1280) - 488))}px`,
-                    bottom: `${Math.max(8, (window.innerHeight ?? 800) - r.top + 8)}px`,
-                });
-            }, [open]);
+            /** Position locks on the first render where the card is open and the pill rect exists; ref (not state) so every re-render reuses it; reset when closed. */
+            const posRef = useRef(null);
+            if (!open)
+                posRef.current = null;
+            else if (!posRef.current && pillRect)
+                posRef.current = {
+                    left: `${Math.max(8, Math.min(pillRect.left, (window.innerWidth ?? 1280) - 488))}px`,
+                    bottom: `${Math.max(8, (window.innerHeight ?? 800) - pillRect.top + 8)}px`,
+                };
 
             if (data === null)
                 return null;
@@ -419,7 +417,7 @@ window.__ModuleLoader__.load({
                 style: {
                     ...(drag ? { transform: `translate(${drag.dx}px, ${drag.dy}px)` } : {}),
                     ...(pinned ? { cursor: grabbing ? 'grabbing' : 'grab' } : {}),
-                    ...(cardPos ?? {}),
+                    ...(posRef.current ?? {}),
                 },
                 onMouseEnter: cardEnter,
                 onClick: (event) => event.stopPropagation(),
