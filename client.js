@@ -687,7 +687,8 @@ window.__ModuleLoader__.load({
         function RadarSettings({ ctx }) {
             const form = React.useMemo(() => {
                 try {
-                    return ctx?.configForms?.get?.('dsh-strata-radar') || null;
+                    const forms = ctx?.configForms ?? (typeof ctx?.get === 'function' ? ctx.get('configForms') : undefined);
+                    return (forms && typeof forms.get === 'function' ? forms.get('dsh-strata-radar') : null) || null;
                 }
                 catch {
                     return null;
@@ -695,7 +696,7 @@ window.__ModuleLoader__.load({
             }, [ctx]);
             const read = React.useCallback(() => {
                 const snap = form && typeof form.getSnapshot === 'function' ? form.getSnapshot() : null;
-                const values = (snap && (snap.values ?? snap.config)) || {};
+                const values = (snap && (snap.value ?? snap.values ?? snap.config)) || {};
                 return { snap, values };
             }, [form]);
             const [state, setState] = React.useState(read);
@@ -778,7 +779,7 @@ window.__ModuleLoader__.load({
                             name: 'plugins.bundle.config',
                             key: 'dsh-strata-radar',
                             locale: 'dsh-strata-radar',
-                        }, () => h(RadarSettings, { ctx })));
+                        }, () => h(RadarSettings, { ctx: child })));
                     });
                 }
             },
