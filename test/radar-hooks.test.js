@@ -96,3 +96,92 @@ test('RadarPill hook order is stable across data-null and data-set renders', asy
     `hook count changed between renders (${count1} -> ${count2}); a hook was likely placed after a conditional early return`,
   );
 });
+
+test('RadarSettings hook order is stable across empty-form and filled-form renders', async () => {
+  // client.js registers its module factory through window.__ModuleLoader__.
+  if (!globalThis.__mod) {
+    globalThis.window = { __ModuleLoader__: { load: (m) => { globalThis.__mod = m; } } };
+    await import(new URL('../client.js', import.meta.url).href);
+  }
+  // The settings page fetches the host payload once on mount; give it a stub.
+  const prevFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ json: async () => ({ servers: [], probes: [], server: null }) });
+
+  let prevLen = null;
+  let hooks = null;
+  const track = (slot) => {
+    hooks.idx += 1;
+    if (prevLen !== null && hooks.idx > prevLen) {
+      throw new Error(
+        `Rendered more hooks than during the previous render (at hook #${hooks.idx}, prev=${prevLen})`,
+      );
+    }
+    if (hooks.list.length < hooks.idx) hooks.list.push(slot);
+    return hooks.list[hooks.idx - 1];
+  };
+  const React = {
+    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children }),
+    useState: (initial) => {
+      const slot = track({ v: typeof initial === 'function' ? initial() : initial });
+      return [slot.v, () => {}];
+    },
+    useRef: (init) => track({ current: init === undefined ? null : init }),
+    useEffect: () => { track({}); },
+    useLayoutEffect: () => { track({}); },
+    useMemo: (fn) => track({ v: fn() }).v,
+    useCallback: (fn) => { track({ v: fn }); return fn; },
+  };
+  const mod = globalThis.__mod.factory((name) => (name === 'react' ? React : {}));
+
+  /**
+   * Drive the ctx.inject(['configForms']) branch: the child context carries the
+   * form mock, and the component it registers is rendered once.
+   */
+  const renderSettings = (form) => {
+    let settings = null;
+    const child = {
+      slots: {
+        inject: (slot, get) => { settings = get(); },
+        register: (meta, comp) => ({ meta, comp }),
+      },
+      configForms: { get: () => form },
+      get: (id) => (id === 'configForms' ? { get: () => form } : undefined),
+    };
+    mod.apply({
+      slots: { inject: () => {}, register: (meta, comp) => ({ meta, comp }) },
+      inject: (deps, cb) => cb(child),
+      effect: (fn) => fn(),
+      on: () => {},
+    }, undefined);
+    assert.ok(settings, 'RadarSettings was registered into plugins.bundle.config');
+    hooks = { idx: 0, list: [] };
+    const el = settings.comp();
+    return el && typeof el.type === 'function' ? el.type(el.props) : el;
+  };
+
+  // Render 1: the host form exists, but the snapshot is empty.
+  const emptyForm = {
+    getSnapshot: () => null,
+    subscribe: () => () => {},
+    mutate: async () => true,
+  };
+  renderSettings(emptyForm);
+  const count1 = hooks.idx;
+  assert.ok(count1 > 0, 'the settings component declares hooks');
+
+  // Render 2: a filled form snapshot. The hook count must not change — the
+  // settings page has no conditional hooks around form or payload state.
+  prevLen = count1;
+  const filledForm = {
+    getSnapshot: () => ({
+      revision: 1,
+      value: { size: '260', pollMs: 1000, servers: [{ name: '本机', url: 'http://127.0.0.1:8088', apiKey: 'sk-x' }] },
+    }),
+    subscribe: () => () => {},
+    mutate: async () => true,
+  };
+  const tree = renderSettings(filledForm);
+  assert.ok(tree, 'the settings component rendered');
+
+  globalThis.fetch = prevFetch;
+});

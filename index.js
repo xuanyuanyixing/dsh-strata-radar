@@ -45,6 +45,8 @@ const PROBE_TIMEOUT_MS = 1500;
  * configured the route reports nothing to probe instead of guessing a port
  * (a guessed port once answered the wrong service on this machine).
  */
+const keyCache = new Map();
+
 function resolveServers(config) {
     const entries = Array.isArray(config?.servers) ? config.servers : [];
     const servers = [];
@@ -55,7 +57,15 @@ function resolveServers(config) {
             continue;
         if (servers.some((server) => server.name === name))
             continue;
-        const apiKey = typeof entry?.apiKey === 'string' ? entry.apiKey.trim() : '';
+        const rawKey = entry?.apiKey;
+        let apiKey = typeof rawKey === 'string' ? rawKey.trim() : '';
+        // null is the client's "unchanged" sentinel for sealed (key-not-echoed)
+        // rows: reuse the last key seen for this name so renaming a row never
+        // wipes the key. Explicit empty string still means "no key".
+        if (rawKey === null && apiKey === '')
+            apiKey = keyCache.get(name) ?? '';
+        else if (apiKey !== '')
+            keyCache.set(name, apiKey);
         servers.push({ name, url: url.replace(/\/+$/, ''), apiKey });
     }
     return servers;
@@ -149,7 +159,7 @@ export function apply(ctx, config) {
                 catch { /* down: recorded below */ }
                 if (alive)
                     seen.set(server.name, Date.now());
-                return { name: server.name, url: server.url, alive };
+                return { name: server.name, url: server.url, alive, keyHint: server.apiKey ? server.apiKey.slice(-4) : null };
             }));
             const urlOf = (name) => servers.find((server) => server.name === name)?.url ?? null;
             const base = { server: null, serverUrl: null, servers: names, probes, size: readSize(), pollMs: readPollMs() };
@@ -198,4 +208,34 @@ export function apply(ctx, config) {
             }
         },
     }), 'strata-radar: /strata/radar');
+
+    /** Connection test for the settings page: probes an arbitrary URL server-side, so the browser never needs a CORS grant from Strata. */
+    ctx.effect(() => ctx.webServer.register({
+        kind: 'exact',
+        path: '/strata/radar/probe',
+        handler: async (request, response) => {
+            if (request.method !== 'GET' && request.method !== 'HEAD') {
+                sendJson(response, 405, { error: 'method not allowed' });
+                return;
+            }
+            if (!sameOrigin(request)) {
+                sendJson(response, 403, { error: 'cross-origin request refused' });
+                return;
+            }
+            const target = (new URLSearchParams((request.url ?? '').split('?')[1] ?? '').get('url') ?? '').trim().replace(/\/+$/, '');
+            if (!/^https?:\/\//i.test(target)) {
+                sendJson(response, 200, { ok: false, error: '地址需以 http:// 或 https:// 开头' });
+                return;
+            }
+            const known = resolveServers(config).find((server) => server.url === target);
+            const started = Date.now();
+            try {
+                await readJson(target, '/health', known?.apiKey ?? '', PROBE_TIMEOUT_MS);
+                sendJson(response, 200, { ok: true, ms: Date.now() - started });
+            }
+            catch (error) {
+                sendJson(response, 200, { ok: false, ms: Date.now() - started, error: error instanceof Error ? error.message : String(error) });
+            }
+        },
+    }), 'strata-radar: /strata/radar/probe');
 }
