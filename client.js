@@ -68,13 +68,13 @@ window.__ModuleLoader__.load({
 .radar-sep{border-top:1px solid var(--radar-border);margin-top:10px;padding-top:8px}
 .radar-sub{font-size:12px;color:var(--radar-text3);margin:2px 0;font-variant-numeric:tabular-nums}
 .radar-exp-title{font-size:12px;color:var(--radar-text3);margin:2px 0 6px}
-.radar-exp-layer{display:flex;align-items:center;gap:8px;margin:2px 0}
+.radar-exp-layer{display:flex;align-items:baseline;gap:8px;margin:2px 0}
 .radar-exp-name{font-size:12px;color:var(--radar-text3);min-width:34px;flex:none}
-.radar-exp-track{width:64px;height:5px;border-radius:3px;background:var(--radar-track);overflow:hidden;flex:none}
+.radar-exp-track{width:48px;height:5px;border-radius:3px;background:var(--radar-track);overflow:hidden;flex:none}
 .radar-exp-fill{display:block;height:100%;border-radius:3px;background:var(--radar-sky)}
 .radar-exp-pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
-.radar-exp-nums{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
-.radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:2px 0 2px 42px}
+.radar-exp-detail{font-size:12px;color:var(--radar-text3);margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:4px 0 2px 0}
 .radar-exp-flow-main{color:var(--radar-sky)}
 .radar-cols{display:grid;grid-template-columns:56fr 44fr;gap:12px;align-items:start}
 .radar-col-left{min-width:0}
@@ -522,9 +522,9 @@ window.__ModuleLoader__.load({
                             style: { width: `${!isNil(experts.resident) && experts.total ? Math.min(100, Math.round((experts.resident / experts.total) * 100)) : 0}%` },
                         })),
                         h('span', { key: 'p', className: 'radar-exp-pct' }, fmtPct(experts.resident, experts.total)),
-                        h('span', { key: 'c', className: 'radar-exp-nums' }, `${fmtInt(experts.resident)} / ${fmtInt(experts.total)} · ${fmtGiB(experts.cache_mib)}`),
                     ]),
-                    h('div', { key: 'a1', className: 'radar-exp-flow radar-exp-flow-main' }, '↕ 自适应交换 · 热进冷出（显存回填主通道）'),
+                    h('div', { key: 'vd', className: 'radar-exp-detail' }, `${fmtInt(experts.resident)} / ${fmtInt(experts.total)} · ${fmtGiB(experts.cache_mib)}`),
+                    h('div', { key: 'a1', className: 'radar-exp-flow radar-exp-flow-main' }, '↕ 自适应交换 · 热进冷出（主通道）'),
                     h('div', { key: 'ram', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, '内存'),
                         h('span', { key: 'c', className: 'radar-exp-nums' }, `${fmtGiB(data.arena_mib)} · 专家工作副本`),
