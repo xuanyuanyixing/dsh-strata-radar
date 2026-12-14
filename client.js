@@ -45,8 +45,6 @@ window.__ModuleLoader__.load({
 .radar-chip-unload{background:light-dark(#f3f4f6,rgba(161,161,170,.16));color:var(--radar-gray-text)}
 .radar-model-line{margin:0 0 8px;font-size:12px;font-weight:600;overflow-wrap:anywhere}
 .radar-port{font-size:12px;color:var(--radar-text3);margin-left:auto;white-space:nowrap}
-.radar-float-btn{margin-left:6px;background:transparent;border:none;color:var(--radar-text3);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
-.radar-float-btn:hover{color:var(--radar-text)}
 .radar-speeds{display:flex;justify-content:space-between;gap:4px;margin:8px 0 0}
 .radar-speed-col{display:flex;flex-direction:column;gap:4px;min-width:0}
 .radar-speed-right{text-align:right}
@@ -394,21 +392,6 @@ window.__ModuleLoader__.load({
                 }, [
                     h('span', { key: 'c', className: `radar-chip ${meta.chip}` }, meta.word),
                     ...(data.serverUrl ? [h('span', { key: 'p', className: 'radar-port' }, `端口 ${shortUrl(data.serverUrl)} · 引擎 ${data.engine ?? '—'}`)] : []),
-                    h('button', {
-                        key: 'float',
-                        type: 'button',
-                        className: 'radar-float-btn',
-                        'aria-label': '打开独立浮窗',
-                        title: '打开独立浮窗（独立窗口，DSH 最小化也不消失；不置顶）',
-                        onClick: (event) => {
-                            event.stopPropagation();
-                            // The desktop shell opens the window but drops the URL: open blank, then navigate.
-                            const win = window.open('', 'strata-radar-floating', 'width=500,height=480');
-                            if (win) {
-                                try { win.location.href = '/strata/radar/floating'; } catch { /* shell may guard */ }
-                            }
-                        },
-                    }, '⧉'),
                 ]),
                 ...(data.model ? [h('div', { key: 'm', className: 'radar-model-line radar-copy', ...copyProps(data.model), title: data.model }, data.model)] : []),
             ]);
