@@ -357,11 +357,6 @@ window.__ModuleLoader__.load({
                 } catch { /* session-local only */ }
             };
 
-            if (data === null)
-                return null;
-
-            const state = data.state === 'offline' ? 'undetected' : (data.state ?? 'undetected');
-            const meta = STATE[state] ?? STATE.undetected;
             const open = pinned || hovered;
             const pillRect = pillRef.current ? pillRef.current.getBoundingClientRect() : null;
             /** Position locks at the moment of opening; later polls never recompute it, so pill-width changes cannot move the card. */
@@ -375,6 +370,12 @@ window.__ModuleLoader__.load({
                     bottom: `${Math.max(8, (window.innerHeight ?? 800) - r.top + 8)}px`,
                 });
             }, [open]);
+
+            if (data === null)
+                return null;
+
+            const state = data.state === 'offline' ? 'undetected' : (data.state ?? 'undetected');
+            const meta = STATE[state] ?? STATE.undetected;
             const probes = Array.isArray(data.probes) ? data.probes : [];
             const last = data.last_request ?? null;
             const experts = data.experts ?? {};
