@@ -71,11 +71,11 @@ window.__ModuleLoader__.load({
 .radar-exp-name{font-size:12px;color:var(--radar-text3);min-width:34px;flex:none}
 .radar-exp-track{width:48px;height:5px;border-radius:3px;background:var(--radar-track);overflow:hidden;flex:none}
 .radar-exp-fill{display:block;height:100%;border-radius:3px;background:var(--radar-sky)}
-.radar-exp-pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
-.radar-exp-detail{font-size:12px;color:var(--radar-text3);margin:2px 0 4px;font-variant-numeric:tabular-nums}
-.radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:4px 0 2px 0}
+.radar-exp-pct{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.radar-exp-detail{font-size:12px;color:var(--radar-text3);margin:2px 0 4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.radar-exp-flow{font-size:12px;color:var(--radar-text3);margin:4px 0 2px 0;overflow-wrap:anywhere}
 .radar-exp-flow-main{color:var(--radar-sky)}
-.radar-cols{display:grid;grid-template-columns:56fr 44fr;gap:12px;align-items:stretch}
+.radar-cols{display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);gap:12px;align-items:stretch}
 .radar-col-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
@@ -83,7 +83,7 @@ window.__ModuleLoader__.load({
 .radar-mini-value{font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .radar-mini-unit{font-size:12px;font-weight:500;color:var(--radar-text3);margin-left:3px}
 .radar-mini-sub{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky)}
+.radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky);min-width:0}
 .radar-mini-inner{display:flex;flex-direction:column;gap:2px}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
 /* 260 紧凑档默认手设值（规格 v3.3 §21.4）；320/240 等比档；full＝基线值 */
