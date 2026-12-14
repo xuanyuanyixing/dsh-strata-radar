@@ -87,6 +87,37 @@ window.__ModuleLoader__.load({
 .radar-mini-chart{width:100%;height:16px;display:block;margin-top:4px;color:var(--radar-sky)}
 .radar-mini-inner{display:flex;flex-direction:column;gap:2px}
 .radar-foot{font-size:12px;color:var(--radar-text3);font-variant-numeric:tabular-nums}
+/* 260 紧凑档默认手设值（规格 v3.3 §21.4）；320/240 等比档；full＝基线值 */
+.radar-tier-260 .radar-card{width:260px;padding:6px 8px;border-radius:6px}
+.radar-tier-260 .radar-head{margin-bottom:4px}
+.radar-tier-260 .radar-chip{font-size:8px;font-weight:600;padding:1px 6px}
+.radar-tier-260 .radar-port{font-size:8px}
+.radar-tier-260 .radar-model-line{margin:0 0 3px;font-size:8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal}
+.radar-tier-260 .radar-speed-value{font-size:24px}
+.radar-tier-260 .radar-speed-value small{font-size:10px;font-weight:500;margin-left:3px}
+.radar-tier-260 .radar-speed-sub{font-size:8px;margin:2px 0 6px}
+.radar-tier-260 .radar-chart{height:16px}
+.radar-tier-260 .radar-chart-note{font-size:8px}
+.radar-tier-260 .radar-sep{margin-top:4px;padding-top:4px}
+.radar-tier-260 .radar-cols{gap:6.5px}
+.radar-tier-260 .radar-panel{padding:4px 5px;border-radius:5px}
+.radar-tier-260 .radar-exp-title{font-size:9px;margin:0 0 2px}
+.radar-tier-260 .radar-exp-layer{margin:1px 0}
+.radar-tier-260 .radar-exp-name{font-size:9px;min-width:24px}
+.radar-tier-260 .radar-exp-track{width:40px;height:3.5px}
+.radar-tier-260 .radar-exp-pct{font-size:12px;font-weight:700}
+.radar-tier-260 .radar-exp-nums{font-size:9px;margin:1px 0 3px}
+.radar-tier-260 .radar-exp-flow{font-size:9px;margin:2px 0}
+.radar-tier-260 .radar-col-right{gap:4px}
+.radar-tier-260 .radar-mini{padding:4px 5px;border-radius:5px;gap:1px}
+.radar-tier-260 .radar-mini-label{font-size:9px}
+.radar-tier-260 .radar-mini-value{font-size:12px;font-weight:700}
+.radar-tier-260 .radar-mini-unit{font-size:9px;font-weight:500;margin-left:2px}
+.radar-tier-260 .radar-mini-sub{font-size:9px}
+.radar-tier-260 .radar-mini-chart{height:8px}
+.radar-tier-260 .radar-foot{font-size:8px;margin:4px 0 0;padding-top:4px}
+.radar-tier-320 .radar-card{zoom:0.667}
+.radar-tier-240 .radar-card{zoom:0.5}
 .radar-note{font-size:12px;color:var(--radar-text2);margin:2px 0 6px}
 .radar-empty{font-size:12px;color:var(--radar-text2);padding:8px 0}
 .radar-copy{cursor:copy;border-radius:3px;padding:0 1px}
@@ -132,11 +163,11 @@ window.__ModuleLoader__.load({
         /** Min/max over the server's kept request window, in the official monitor's line style. */
         function rangeLine(range) {
             if (isNil(range) || isNil(range.min) || isNil(range.max))
-                return '最低 — · 最高 —';
-            return `最低 ${fmtInt(range.min)} · 最高 ${fmtInt(range.max)}`;
+                return '';
+            return `${fmtInt(range.min)}–${fmtInt(range.max)}`;
         }
 
-        function RadarPill({ sessionId }) {
+        function RadarPill({ sessionId, tier = '260' }) {
             const [data, setData] = useState(null);
             const [hovered, setHovered] = useState(false);
             const [pinned, setPinned] = useState(() => {
@@ -371,8 +402,11 @@ window.__ModuleLoader__.load({
                 className: 'radar-speed-col' + (dim ? ' radar-dim' : '') + (right ? ' radar-speed-right' : ''),
             }, [
                 h('div', { key: 'v' }, speedValue(value, copyValue)),
-                h('div', { key: 's', className: 'radar-speed-sub' }, sub),
-                h('div', { key: 'r', className: 'radar-speed-range', title: '统计范围：Strata 服务端保留的最近 500 条已完成请求（引擎启动至今），与卡片何时打开无关；当前瞬时值也计入。' }, range),
+                h('div', {
+                    key: 's',
+                    className: 'radar-speed-sub',
+                    title: '统计范围：Strata 服务端保留的最近 500 条已完成请求（引擎启动至今），与卡片何时打开无关；当前瞬时值也计入。',
+                }, range ? `${sub} · ${range}` : sub),
             ]);
 
             const cardShell = (blocks) => h('div', {
@@ -457,7 +491,7 @@ window.__ModuleLoader__.load({
                 ]));
                 const gen = sparkPaths(data.history?.tok_s);
                 const pre = sparkPaths(data.history?.prefill_tok_s);
-                const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinejoin: 'round', strokeLinecap: 'round', vectorEffect: 'non-scaling-stroke' };
+                const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: tier === 'full' ? 1.6 : 1, strokeLinejoin: 'round', strokeLinecap: 'round', ...(tier === '320' || tier === '240' ? {} : { vectorEffect: 'non-scaling-stroke' }) };
                 const noteSwatch = () => h('svg', { key: 'sw', width: 18, height: 6, viewBox: '0 0 18 6', 'aria-hidden': 'true' }, [
                     h('path', { key: 'p', d: 'M1 3 H17', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }),
                 ]);
@@ -524,12 +558,12 @@ window.__ModuleLoader__.load({
                         h('span', { key: 'p', className: 'radar-exp-pct' }, fmtPct(experts.resident, experts.total)),
                     ]),
                     h('div', { key: 'vd', className: 'radar-exp-detail' }, `${fmtInt(experts.resident)} / ${fmtInt(experts.total)} · ${fmtGiB(experts.cache_mib)}`),
-                    h('div', { key: 'a1', className: 'radar-exp-flow radar-exp-flow-main' }, '↕ 自适应交换 · 热进冷出（主通道）'),
+                    h('div', { key: 'a1', className: 'radar-exp-flow radar-exp-flow-main' }, '↕ 自适应交换 · 热进冷出'),
                     h('div', { key: 'ram', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, '内存'),
                         h('span', { key: 'c', className: 'radar-exp-nums' }, `${fmtGiB(data.arena_mib)} · 专家工作副本`),
                     ]),
-                    h('div', { key: 'a2', className: 'radar-exp-flow' }, '▲ 按需补读 · SSD ▸ 内存 ▸ 显存'),
+                    h('div', { key: 'a2', className: 'radar-exp-flow' }, '▲ 按需补读 SSD ▸ 内存 ▸ 显存'),
                     h('div', { key: 'ssd', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, 'SSD'),
                         h('span', { key: 'c', className: 'radar-exp-nums' }, !isNil(last?.file_blobs) && last.file_blobs > 0
@@ -574,7 +608,7 @@ window.__ModuleLoader__.load({
 
             return h('span', {
                 ref: pillRef,
-                className: 'radar-root radar-pill' + (pinned ? ' radar-pinned' : ''),
+                className: 'radar-root radar-pill' + (pinned ? ' radar-pinned' : '') + ` radar-tier-${tier}`,
                 style: { '--radar-pin': meta.dot },
                 'data-strata-radar': 'true',
                 tabIndex: 0,
@@ -599,12 +633,13 @@ window.__ModuleLoader__.load({
 
         return {
             inject: ['slots'],
-            apply(ctx) {
+            apply(ctx, config) {
+                const tier = ['full', '320', '260', '240'].includes(config?.size) ? config.size : '260';
                 ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
                     name: 'conversation.composer.dock',
                     id: 'strata-radar',
                     order: 1,
-                }, RadarPill));
+                }, (props) => RadarPill({ ...props, tier })));
             },
         };
     },
