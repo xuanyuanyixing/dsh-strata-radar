@@ -30,7 +30,9 @@ DSH 输入框底座上的 **Strata 服务监控雷达**。一块小药丸常驻�
 
 - 一个正在运行的 **Strata 服务端**（暴露 `/health`、`/status`、`/metrics` 接口）。
   插件只读这些接口，不改服务端。
-- DSH 版本满足 `package.json` 里 `engines.dsh` 的区间（当前为 `>=0.2.2-rc.1 <0.3.0-0`）。
+- DSH 版本满足 `package.json` 里 `engines.dsh` 的区间：`>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-rc.1 <0.3.0-0`；0.3.0 系尚未纳入——装 0.3.0 时安装不阻断，但启动会要求一次性版本豁免。
+- Node >= 22.19（DSH 桌面运行时自带更新版本；仅源码安装场景才需关心）。
+- 从 GitHub 安装需能访问 github.com（直连或代理均可）。
 
 > 没有 Strata 服务端也能装上，但药丸会一直显示「未检测到」。
 
@@ -50,7 +52,7 @@ https://github.com/xuanyuanyixing/dsh-strata-radar
 git clone https://github.com/xuanyuanyixing/dsh-strata-radar "%USERPROFILE%\.dsh\plugins\dsh-strata-radar"
 ```
 
-然后在 DSH 插件页启用 `dsh-strata-radar`。
+然后在 DSH 插件页选**添加插件**、选中克隆目录完成链接；若报缺依赖，先在插件目录跑一次 `pnpm install`。
 
 ## 配置
 
@@ -61,6 +63,8 @@ git clone https://github.com/xuanyuanyixing/dsh-strata-radar "%USERPROFILE%\.dsh
 - **轮询间隔**：默认 1000 毫秒；页面切到后台时自动暂停。
 
 所有字段保存即热生效，无需重启。
+
+仓库自带补丁预填了两行示例服务器（端口 8087/8088 是作者机器）；装完不改地址的话药丸会一直显示「未检测到」——在设置页填上自己的服务地址即可。
 
 ## 从 strata-monitor 迁移
 
@@ -112,7 +116,9 @@ Read-only, and fully configurable from a settings page.
 
 - A running **Strata server** exposing `/health`, `/status` and `/metrics`. The plugin only
   reads these endpoints and never changes the server.
-- DSH within the `engines.dsh` range in `package.json`.
+- DSH within the `engines.dsh` range in `package.json` (`>=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-rc.1 <0.3.0-0`; the 0.3.0 series needs a one-time startup exemption).
+- Node >= 22.19 (the DSH desktop runtime ships a newer one; this only matters for source installs).
+- Installing from GitHub requires reaching github.com (direct or via proxy).
 
 > The plugin installs fine without a Strata server; the pill then stays on *not detected*.
 
@@ -124,7 +130,7 @@ Read-only, and fully configurable from a settings page.
 https://github.com/xuanyuanyixing/dsh-strata-radar
 ```
 
-**Manual clone** — then enable `dsh-strata-radar` on the plugins page:
+**Manual clone** — then use **Add plugin** on the DSH plugins page and pick the cloned directory to link it (if it reports missing dependencies, run `pnpm install` in the plugin directory first):
 
 ```
 git clone https://github.com/xuanyuanyixing/dsh-strata-radar "%USERPROFILE%\.dsh\plugins\dsh-strata-radar"
@@ -140,6 +146,8 @@ After installing and restarting DSH, open **Plugins → dsh-strata-radar → Con
 - **Poll interval**: 1000 ms by default; polling pauses while the page is in the background.
 
 All fields apply hot on save; no restart needed.
+
+The bundled example patch pre-fills two sample servers (ports 8087/8088 belong to the author's machine); until you edit them the pill stays on *not detected* — add your own server address in the settings page.
 
 ### Migration from strata-monitor
 
