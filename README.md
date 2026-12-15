@@ -5,15 +5,16 @@
 > servers from the composer dock. It probes the configured ports, follows whichever
 > server is online, and reports engine state, decode/prefill speeds, expert residency
 > and PCIe/disk activity in a pill plus a hover/pinned card. Read-only, and fully
-> configurable from a settings page. *A complete English version of these docs is
-> in progress.*
+> configurable from a settings page. *See the English section below for the full text.*
 
 [![CI](https://github.com/xuanyuanyixing/dsh-strata-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/xuanyuanyixing/dsh-strata-radar/actions/workflows/ci.yml)
 
 DSH 输入框底座上的 **Strata 服务监控雷达**。一块小药丸常驻在对话输入框的 dock 里，
 悬停或点击钉住即展开速览卡，实时显示你本机 Strata 推理服务的运行状态。
 
-<!-- 截图占位：发版时补充。建议放在 docs/screenshot.png，展示药丸＋速览卡（深色或浅色主题各一）。 -->
+![钉住的速览卡](docs/screenshot.png)
+
+![输入框 dock 里的状态药丸](docs/screenshot-pill.png)
 
 ## 它做什么
 
@@ -81,5 +82,84 @@ npm test        # 运行 test/ 下的全部测试（node --test）
 单人项目，issue 与 PR 会看，但响应速度有限。欢迎反馈，不保证排期。
 
 ## 许可
+
+[MIT](LICENSE) © 2026 xuanyuanyixing
+
+---
+
+## English
+
+**dsh-strata-radar** is a [DeepSeek Harness](https://github.com/deepseek-ai/dsh) plugin that
+watches your local [Strata](https://github.com/Niko1221/Strata) inference servers from the
+composer dock. A small pill sits in the input dock; hover it or click to pin a quick-view card
+that reports engine state, decode/prefill speeds, expert residency and PCIe/disk activity.
+Read-only, and fully configurable from a settings page.
+
+### What it does
+
+- **Probes multiple ports and follows the live one.** Configured Strata servers are probed;
+  the plugin follows whichever is online. When all are offline the pill shows *not detected*
+  instead of stale data.
+- **Five states**: idle / reading prompt / generating / unloaded / not detected, with distinct
+  colors and a breathing light for busy vs idle.
+- **Speeds**: Decode and Prefill current rate, per-turn average, and window min/max.
+- **Expert residency**: VRAM used/total, percentage, and the three-tier placement path.
+- **PCIe and disk**: link generation, live rates to the GPU, disk read/write.
+- **Quick-view card**: hover to show, click the pill to pin/unpin; draggable with a locked
+  position that does not shake when the dock reflows.
+
+### Prerequisites
+
+- A running **Strata server** exposing `/health`, `/status` and `/metrics`. The plugin only
+  reads these endpoints and never changes the server.
+- DSH within the `engines.dsh` range in `package.json`.
+
+> The plugin installs fine without a Strata server; the pill then stays on *not detected*.
+
+### Install
+
+**From GitHub (recommended)** — on the DSH plugins page, install from GitHub / URL:
+
+```
+https://github.com/xuanyuanyixing/dsh-strata-radar
+```
+
+**Manual clone** — then enable `dsh-strata-radar` on the plugins page:
+
+```
+git clone https://github.com/xuanyuanyixing/dsh-strata-radar "%USERPROFILE%\.dsh\plugins\dsh-strata-radar"
+```
+
+### Configure
+
+After installing and restarting DSH, open **Plugins → dsh-strata-radar → Configure**:
+
+- **Servers**: add/remove rows; each row takes a name, an address (e.g. `http://127.0.0.1:8088`)
+  and an optional API key.
+- **Card size**: full / 320 / 260 (default) / 240.
+- **Poll interval**: 1000 ms by default; polling pauses while the page is in the background.
+
+All fields apply hot on save; no restart needed.
+
+### Migration from strata-monitor
+
+This plugin replaces the earlier `dsh-strata-monitor`. If both are installed you will see two
+pills — disable or remove the old one; this plugin covers every field it had.
+
+### Development and tests
+
+```
+npm test        # runs all tests under test/ (node --test)
+```
+
+`test/radar-hooks.test.js` is a regression guard: a new hook placed after a conditional early
+return once made React throw *Rendered more hooks* and silently swallow the whole pill. The
+test renders twice with mock React (empty data / data arrived) and asserts the hook count holds.
+
+### Maintenance
+
+Solo project. Issues and PRs are read; responses are best-effort.
+
+### License
 
 [MIT](LICENSE) © 2026 xuanyuanyixing
