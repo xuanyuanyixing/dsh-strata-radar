@@ -80,6 +80,9 @@ window.__ModuleLoader__.load({
 .radar-cols{display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);gap:12px;align-items:stretch}
 .radar-col-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
+/* 右栏末卡拉伸填满栏高＝底边与左栏对齐；迷你曲线 margin-top:auto 贴卡底，其上内容（标签/大数/子行）位置不重排 */
+.radar-col-right>.radar-panel:last-child{flex:1}
+.radar-col-right>.radar-panel:last-child .radar-mini-chart{margin-top:auto}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
 .radar-mini-label{font-size:12px;color:var(--radar-text3)}
 .radar-mini-value{font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
