@@ -82,7 +82,7 @@ window.__ModuleLoader__.load({
 .radar-col-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
 /* 右栏两卡均分栏高（等高并列仪表），栏底＝左栏底；两卡曲线 margin-top:auto 贴卡底并 flex 吸收空档：preserveAspectRatio='none'＋non-scaling-stroke 竖拉伸线宽不变、振幅变大，读作有意；卡内其余内容（标签/大数/子行）不重排 */
-.radar-col-right>.radar-panel{flex:1 1 0;min-height:0}
+.radar-col-right>.radar-panel{flex:1 1 0;min-height:min-content}
 .radar-col-right>.radar-panel .radar-mini-chart{margin-top:auto;flex:1 1 0;min-height:16px}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
 .radar-mini-label{font-size:12px;color:var(--radar-text3)}
@@ -731,7 +731,8 @@ window.__ModuleLoader__.load({
                         /** 段保护同流向行：「上次流入 N 块」与「/ M MB」各成 nowrap 段、断点锁段间空格，数值变长时不留「/」后孤尾；文案与数据口径不变。 */
                         h('span', { key: 'c', className: 'radar-exp-nums' }, !isNil(last?.file_blobs) && last.file_blobs > 0
                             ? [
-                                '源文件 · ',
+                                h('span', { key: 'p0', className: 'radar-flow-seg' }, '源文件 ·'),
+                                ' ',
                                 h('span', { key: 'p1', className: 'radar-flow-seg' }, `上次流入 ${fmtInt(last.file_blobs)} 块`),
                                 ...(isNil(last.file_mb) ? [] : [
                                     ' ',
