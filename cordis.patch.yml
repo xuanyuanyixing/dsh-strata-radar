@@ -1,16 +1,11 @@
 # dsh-strata-radar bundle patch: inserts the plugin into a profile's layer stack.
-# The servers below are EXAMPLES from the author's machine (two local Strata
-# shapes; only one runs at a time and the plugin follows whichever answers).
-# Replace them with your own, or configure everything through the plugin's
-# settings page (Plugins -> dsh-strata-radar -> Configure). The 8087 entry
-# carries no API key (that service runs unauthenticated); 8088 requires one.
+# The server below is a single EXAMPLE; replace it with your own, or configure
+# everything through the plugin's settings page (Plugins -> dsh-strata-radar -> Configure).
 - insert:
     - id: strata-radar
       name: 'dsh-strata-radar'
       config:
         servers:
-          - name: qwen38 # example: your first Strata instance
-            url: 'http://127.0.0.1:8087'
-          - name: qwen4 # example: your second Strata instance
+          - name: strata # example: your Strata instance
             url: 'http://127.0.0.1:8088'
             apiKey: 'sk-your-strata-api-key' # replace with your own key
