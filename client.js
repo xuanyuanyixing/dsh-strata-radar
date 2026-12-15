@@ -81,9 +81,9 @@ window.__ModuleLoader__.load({
 .radar-cols{display:grid;grid-template-columns:minmax(0,56fr) minmax(0,44fr);gap:12px;align-items:stretch}
 .radar-col-left{min-width:0;display:flex;flex-direction:column;justify-content:space-between}
 .radar-col-right{min-width:0;display:flex;flex-direction:column;gap:8px}
-/* 右栏末卡拉伸填满栏高＝底边与左栏对齐；曲线吸收空档：preserveAspectRatio='none'＋non-scaling-stroke 竖拉伸线宽不变、振幅变大，读作有意 */
-.radar-col-right>.radar-panel:last-child{flex:1}
-.radar-col-right>.radar-panel:last-child .radar-mini-chart{margin-top:auto;flex:1 1 0;min-height:16px}
+/* 右栏两卡均分栏高（等高并列仪表），栏底＝左栏底；两卡曲线 margin-top:auto 贴卡底并 flex 吸收空档：preserveAspectRatio='none'＋non-scaling-stroke 竖拉伸线宽不变、振幅变大，读作有意；卡内其余内容（标签/大数/子行）不重排 */
+.radar-col-right>.radar-panel{flex:1 1 0;min-height:0}
+.radar-col-right>.radar-panel .radar-mini-chart{margin-top:auto;flex:1 1 0;min-height:16px}
 .radar-panel{border:1px solid var(--radar-border);border-radius:8px;padding:8px 10px;background:transparent}
 .radar-mini-label{font-size:12px;color:var(--radar-text3)}
 .radar-mini-value{font-size:16px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -122,11 +122,11 @@ window.__ModuleLoader__.load({
 .radar-tier-260 .radar-mini-unit{font-size:9px;font-weight:500;margin-left:2px}
 .radar-tier-260 .radar-mini-sub{font-size:9px}
 .radar-tier-260 .radar-mini-chart{height:8px}
-.radar-tier-260 .radar-col-right>.radar-panel:last-child .radar-mini-chart{min-height:8px}
+.radar-tier-260 .radar-col-right>.radar-panel .radar-mini-chart{min-height:8px}
 .radar-tier-260 .radar-foot{font-size:8px;margin:4px 0 0;padding-top:4px}
-/* 320/240 等比档豁免：zoom 缩放会加粗描边，曲线不做竖拉伸，回到自然高度（margin-top:auto 仍贴卡底） */
-.radar-tier-320 .radar-col-right>.radar-panel:last-child .radar-mini-chart{flex:0 0 auto;min-height:0}
-.radar-tier-240 .radar-col-right>.radar-panel:last-child .radar-mini-chart{flex:0 0 auto;min-height:0}
+/* 320/240 等比档豁免：zoom 缩放会加粗描边，两卡曲线不做竖拉伸、回到自然高度（margin-top:auto 仍贴卡底；卡片均分不受影响） */
+.radar-tier-320 .radar-col-right>.radar-panel .radar-mini-chart{flex:0 0 auto;min-height:0}
+.radar-tier-240 .radar-col-right>.radar-panel .radar-mini-chart{flex:0 0 auto;min-height:0}
 .radar-tier-320 .radar-card{zoom:0.667}
 .radar-tier-240 .radar-card{zoom:0.5}
 /* ―― 设置页（规格 v2）：设置页挂在 .radar-root 之外，根节点自带家族令牌表，并新增 --radar-red（规格 A.2，仅设置页语义位）―― */
@@ -728,8 +728,16 @@ window.__ModuleLoader__.load({
                     ]),
                     h('div', { key: 'ssd', className: 'radar-exp-layer' }, [
                         h('span', { key: 'n', className: 'radar-exp-name' }, 'SSD'),
+                        /** 段保护同流向行：「上次流入 N 块」与「/ M MB」各成 nowrap 段、断点锁段间空格，数值变长时不留「/」后孤尾；文案与数据口径不变。 */
                         h('span', { key: 'c', className: 'radar-exp-nums' }, !isNil(last?.file_blobs) && last.file_blobs > 0
-                            ? `源文件 · 上次流入 ${fmtInt(last.file_blobs)} 块${!isNil(last.file_mb) ? ` / ${Math.round(last.file_mb)} MB` : ''}`
+                            ? [
+                                '源文件 · ',
+                                h('span', { key: 'p1', className: 'radar-flow-seg' }, `上次流入 ${fmtInt(last.file_blobs)} 块`),
+                                ...(isNil(last.file_mb) ? [] : [
+                                    ' ',
+                                    h('span', { key: 'p2', className: 'radar-flow-seg' }, `/ ${Math.round(last.file_mb)} MB`),
+                                ]),
+                            ]
                             : '源文件 · 无补读'),
                     ]),
                     ]),
@@ -973,8 +981,8 @@ window.__ModuleLoader__.load({
                 if (!row)
                     return;
                 setFeedback((map) => ({ ...map, [index]: { phase: 'testing', text: '测试中…' } }));
-                /** 免鉴权宿主路由（同族同中间件）：omit 避开失配 cookie 挂起；路由不读 cookie，Bearer 取自配置，语义安全。 */
-            fetch(`/strata/radar/probe?url=${encodeURIComponent(row.url ?? '')}`, { cache: 'no-store', credentials: 'omit' })
+                    /** 免鉴权宿主路由（同族同中间件）：omit 避开失配 cookie 挂起；路由不读 cookie，Bearer 取自配置，语义安全。 */
+                fetch(`/strata/radar/probe?url=${encodeURIComponent(row.url ?? '')}`, { cache: 'no-store', credentials: 'omit' })
                     .then((response) => response.json())
                     .then((result) => {
                         if (result && result.ok) {
