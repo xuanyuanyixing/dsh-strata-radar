@@ -371,8 +371,7 @@ window.__ModuleLoader__.load({
                     const ac = new AbortController();
                     currentAc = ac;
                     const killer = setTimeout(() => ac.abort(), 4000);
-                    /** 免鉴权宿主路由：omit 避开 cookie 签名失配时宿主鉴权中间件的挂起（带 cookie 的 include 会悬住不返 401）。 */
-                    fetch(path, { cache: 'no-store', credentials: 'omit', signal: ac.signal })
+                    fetch(path, { cache: 'no-store', signal: ac.signal })
                         .then((response) => response.json())
                         .then((payload) => { failures = 0; if (!stopped) { const ms = Number(payload?.pollMs); pollRef.current = Number.isFinite(ms) && ms >= 500 && ms <= 10000 ? ms : POLL_MS; setData(payload); } })
                         .catch(() => {
@@ -855,8 +854,7 @@ window.__ModuleLoader__.load({
                 if (!form)
                     return undefined;
                 let stopped = false;
-                /** 免鉴权宿主路由：omit 避开 cookie 签名失配时宿主鉴权中间件的挂起（同 Origin 且路由不读 cookie，语义安全）。 */
-                fetch('/strata/radar', { cache: 'no-store', credentials: 'omit' })
+                fetch('/strata/radar', { cache: 'no-store' })
                     .then((response) => response.json())
                     .then((data) => { if (!stopped) setPayload(data ?? {}); })
                     .catch(() => { if (!stopped) setPayload({}); });
@@ -982,8 +980,7 @@ window.__ModuleLoader__.load({
                 if (!row)
                     return;
                 setFeedback((map) => ({ ...map, [index]: { phase: 'testing', text: '测试中…' } }));
-                    /** 免鉴权宿主路由（同族同中间件）：omit 避开失配 cookie 挂起；路由不读 cookie，Bearer 取自配置，语义安全。 */
-                fetch(`/strata/radar/probe?url=${encodeURIComponent(row.url ?? '')}`, { cache: 'no-store', credentials: 'omit' })
+                fetch(`/strata/radar/probe?url=${encodeURIComponent(row.url ?? '')}`, { cache: 'no-store' })
                     .then((response) => response.json())
                     .then((result) => {
                         if (result && result.ok) {

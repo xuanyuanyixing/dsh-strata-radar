@@ -1,6 +1,6 @@
 {
   "name": "dsh-strata-radar",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Watches local Strata servers from the composer: probes configured ports, follows the live one, shows state, decode/prefill speeds and expert residency.",
   "type": "module",
@@ -36,7 +36,7 @@
   "license": "MIT",
   "engines": {
     "node": ">=22.19",
-    "dsh": ">=0.2.1-rc.2 <0.2.2-0 || >=0.2.2-rc.1 <0.3.0-0"
+    "dsh": ">=0.2.2-rc.1 <0.4.0-0"
   },
   "peerDependencies": {
     "@deepseek-ai/dsh-client-ui-conversation": "*",

@@ -5,6 +5,13 @@
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循[语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.1] - 2026-12-17
+
+### 变更
+
+- 兼容 DSH 0.3.0：`engines.dsh` 上界从 `<0.3.0-0` 扩到 `<0.4.0-0`，并合并为单段 `>=0.2.2-rc.1 <0.4.0-0`（更简；旧的 0.2.1-rc.x 一段随合并弃用）。
+- 0.3.0 起鉴权闸前置于全部路由（插件路由也要 cookie）：客户端三处 fetch 移除 `credentials:'omit'`，恢复同源默认携带 cookie。
+
 ## [0.2.0] - 2026-12-15
 
 首次公开发布。
